@@ -10,6 +10,8 @@ Authors: **Charllson** (lead architect) and **Adrien Tello** (second lead develo
 > Status: Mode 2 (sentences → English) works; Mode 1 (programs) in progress. Try it: `python -m medu.mode2`
 > (examples in [samples/](samples/)). Build the Windows installer: [packaging/](packaging/README.md).
 
+**Team: final exam tasks (who does what) → [docs/EXAM_TASKS.md](docs/EXAM_TASKS.md)**
+
 ## How it will work
 
 You write Medumba in a text file and run `medu`, the same way you run `python`.
