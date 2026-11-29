@@ -1,0 +1,49 @@
+id,medumba,english,type,expected,error,note
+S01,mə jʉ caŋ.,I ate the food.,statement,accept,,draft: Rydell to check
+S02,a nu ntsə.,He/she drank the water.,statement,accept,,draft: Rydell to check
+S03,bo zi.,They slept.,statement,accept,,fieldwork pattern 'mə zi'
+S04,mɑ bwə caŋ.,The mother cooked the food.,statement,accept,,draft: Rydell to check
+S05,tɑ swɛn mbwə.,The father sold the goat.,statement,accept,,draft: Rydell to check
+S06,mɛ̀nnzwi yən mɑndùm.,The woman saw the man.,statement,accept,,draft: Rydell to check
+S07,wʉ səʼ.,You came.,statement,accept,,draft: Rydell to check
+S08,bag zìnə.,We walked.,statement,accept,,draft: Rydell to check
+S09,a fɑ nkɑb mɛn.,He/she gave the money to the child.,statement,accept,,fieldwork order: give + thing + person
+S10,mə kə̀ nu ntsə.,I did not drink the water.,negation,accept,,fieldwork: kə̀ before the verb
+S11,a kə̀ zi.,He/she did not sleep.,negation,accept,,draft: Rydell to check
+S12,bo kə̀ jʉ caŋ.,They did not eat the food.,negation,accept,,draft: Rydell to check
+S13,mɑ kə̀ swɛn ngab.,The mother did not sell the chicken.,negation,accept,,draft: Rydell to check
+S14,wʉ jʉ caŋ ki?,Did you eat the food?,question,accept,,fieldwork: ki at the end
+S15,a yən mbʉ ki?,Did he/she see the dog?,question,accept,,fieldwork sentence
+S16,bo àʼ səʼ ki?,Will they come?,question,accept,,draft: Rydell to check
+S17,mɛn nɛ̌n zi ki?,Is the child sleeping?,question,accept,,draft: Rydell to check
+S18,mə yən mbʉ yɑm.,I saw my dog.,possessive,accept,,fieldwork order: noun + possessive
+S19,mɑ ɑm bwə caŋ.,My mother cooked the food.,possessive,accept,,class 3 noun takes ɑm: Rydell to check
+S20,tɑ ɑm swɛn yanbàʼ.,My father sold the car.,possessive,accept,,class 3 noun takes ɑm: Rydell to check
+S21,a yən mɛn yɑm.,He/she saw my child.,possessive,accept,,draft: Rydell to check
+S22,mə yən mbwə tad.,I saw three goats.,number,accept,,fieldwork order: noun + number
+S23,mɛn bɑhɑ nu ntsə.,Two children drank the water.,number,accept,,draft: Rydell to check
+S24,tɑ swɛn ngab tɑn.,The father sold five chickens.,number,accept,,draft: Rydell to check
+S25,mə yən mɛn bɑhɑ cə̂n.,I saw these two children.,number,accept,,noun + number + demonstrative
+S26,mə yən mbʉ ndʉb.,I saw the big dog.,adjective,accept,,draft: Rydell to check
+S27,a swɛn yanbàʼ nswə.,He/she sold the new car.,adjective,accept,,draft: Rydell to check
+S28,mɛn yə̂n zi.,This child slept.,demonstrative,accept,,class 1 demonstrative yə̂n
+S29,mə yən mɛn cə̂n.,I saw these children.,demonstrative,accept,,class 6 (plural) demonstrative cə̂n
+S30,mə àʼ jʉ.,I will eat.,tense,accept,,future marker àʼ
+S31,mɛn nɛ̌n zi.,The child is sleeping.,tense,accept,,fieldwork: nɛn before a verb = -ing
+S32,mə fə̀ jʉ nkòg.,I ate yesterday.,tense,accept,,past marker fə̀ + nkòg
+S33,mə nùm jʉ kə̀lɔ̀.,I always eat bananas.,tense,accept,,habit marker nùm
+S34,mə jʉ caŋ mbɑ̀ a nu ntsə.,I ate the food and he/she drank the water.,two clauses,accept,,fieldwork: mbɑ̀ joins two clauses
+S35,"mə zi, a jʉ.","I slept, he/she ate.",two clauses,accept,,two clauses joined by a comma
+E01,mə jʉʉ caŋ.,(I ate the food.),spelling,reject,spelling,jʉʉ is not a word: jʉ
+E02,a nuu ntsə.,(He/she drank the water.),spelling,reject,spelling,nuu is not a word: nu
+E03,mbtr zi.,-,spelling,reject,syllable,mbtr breaks the syllable rule (C)(C)V(N)
+E04,mə caŋ jʉ.,(I ate the food.),word order,reject,word order,the object comes after the verb: mə jʉ caŋ
+E05,mə zi mbʉ jʉ.,-,word order,reject,word order,two verbs without a joining word
+E06,mə kə̀.,(I did not ...),word order,reject,missing verb,kə̀ (not) needs a verb after it
+E07,mbʉ yɑm.,(my dog ...),word order,reject,missing verb,a noun phrase alone is not a sentence
+E08,mə yən mɛn sə̂n.,(I saw this child.),agreement,reject,agreement,sə̂n is class 5 but mɛn is class 1/6: mɛn yə̂n
+E09,mɛn bɑhɑ yə̂n zi.,(These two children slept.),agreement,reject,agreement,bɑhɑ (two) is plural but yə̂n (this) is singular: cə̂n
+E10,mɑ yɑm bwə caŋ.,(My mother cooked the food.),agreement,reject,agreement,yɑm is class 1 but mɑ is class 3: mɑ ɑm
+E11,mə àʼ jʉ nkòg.,(I will eat yesterday.),tense,reject,tense,future marker àʼ with nkòg (yesterday)
+E12,mə àʼ fə̀ jʉ.,-,tense,reject,tense,past and future markers together
+E13,mə kə̀ kə̀ jʉ.,-,tense,reject,tense,the negation kə̀ twice

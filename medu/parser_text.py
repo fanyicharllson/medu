@@ -1,29 +1,50 @@
 """
-③ Grammar check (Mode 2)
+③ Grammar check (Mode 2): recursive-descent parser for Medumba sentences
 
 Owner: Charllson
 Takes: list[Token] from lexer.tokenize_text + the Language (grammar.json)
 Gives: list[Sentence] (the tree of each sentence)
 
-Grammar (from Medumba fieldwork, see data/languages/medumba/grammar.json):
+The grammar (BNF over word categories). It is LL(1): every choice is made by
+looking at ONE next category (see tools/grammar_tables.py for FIRST, FOLLOW
+and the LL(1) table, and docs for the report).
 
-    sentence  := clause { connector clause } [ question-word ] [ . ? ! ]
-    clause    := [ subject ] { marker } verb { object } { adverb }
-    subject   := noun-phrase
-    object    := noun-phrase
-    noun-phrase := { adjective } ( pronoun | noun | name | number ) { adjective }
-    marker    := not | past | future | -ing | always   (grammar words, before the verb)
-    connector := and / then / but ...  (conjunctions in the dictionary)
+    <text>          ::= <sentence> <text> | ε
+    <sentence>      ::= <clause> <more-clauses> <question> END
+    <more-clauses>  ::= CONJ <clause> <more-clauses> | ε
+    <clause>        ::= <subject> <predicate> | <predicate>
+    <subject>       ::= <np>
+    <predicate>     ::= <markers> VERB <objects> <adverbs>
+    <markers>       ::= MARKER <markers> | ε
+    <objects>       ::= <np> <objects> | ε
+    <adverbs>       ::= ADV <adverbs> | ε
+    <np>            ::= PRON | <noun> <adjectives> <possessive> <numeral> <demonstrative>
+    <noun>          ::= NOUN | NAME
+    <adjectives>    ::= ADJ <adjectives> | ε
+    <possessive>    ::= POSS | ε
+    <numeral>       ::= NUM | ε
+    <demonstrative> ::= DEM | ε
+    <question>      ::= QST | ε
 
-One function per rule (recursive descent). Words with several meanings keep
-all of them in the token; each rule picks the meaning that fits its place
-(ki at the end = question word, ki elsewhere = key).
+    Categories: PRON (mə I), NOUN (mbʉ dog), NAME (Ariane), VERB (jʉ eat),
+    MARKER (kə̀ not · fə̀ past · àʼ future · nɛ̌n -ing · nùm always), ADJ, ADV,
+    POSS (yɑm my), NUM (bɑhɑ two), DEM (yə̂n this), CONJ (and, or a comma),
+    QST (ki: question word at the end), END (. ? ! or the end of the text).
 
-Errors:
-    E201  a grammar word with no verb after it  (mə kə̀.)
-    E202  a sentence with no verb               (mbʉ.)
-    W301  words left over that no rule explains: Medu keeps going and
-          gives a word-by-word translation for them (a warning, not an error)
+One method per rule. Many Medumba words have more than one category
+(ki = key or question word, sə = face or his/her). The lexer keeps every
+dictionary meaning in the token; each rule takes the meaning that fits its
+place, so the category is decided by the grammar.
+
+Errors (each sentence is checked on its own, see parse_all):
+    E201  a grammar word with no verb after it    (mə kə̀.)
+    E202  a sentence with no verb                 (mbʉ.)
+    E203  a word in a place where the grammar does not allow it, with the
+          categories that were expected           (mə zi mbʉ jʉ.)
+
+Panic-mode recovery: after an error the parser skips to the next END
+(. ? !) and starts again with the next sentence, so one mistake does not
+hide the others.
 """
 
 from __future__ import annotations
@@ -34,11 +55,15 @@ from dataclasses import dataclass, field
 from medu.cleaner import keyboard
 from medu.errors import MeduError
 from medu.languages import Language
-from medu.tokens import EOF, PUNCT, WORD, Token
+from medu.tokens import EOF, ERROR, PUNCT, WORD, Token
 
-NOUNISH = {"n", "np", "num", "prn"}
+NOUNISH = {"n", "np", "prn"}
 END_PUNCT = {".", "?", "!"}
 CLAUSE_PUNCT = {",", ";", ":"}
+
+# What the parser can expect after the verb (for E203 messages)
+AFTER_VERB = ["a noun (object)", "an adverb", "a joining word (and)",
+              "a question word (ki)", "the end of the sentence (. ? !)"]
 
 
 # ---------------------------------------------------------------------------
@@ -49,9 +74,17 @@ CLAUSE_PUNCT = {",", ";", ":"}
 class NounPhrase:
     token: Token
     entry: dict                    # the chosen dictionary meaning
-    kind: str                      # pronoun | noun | name | number
+    kind: str                      # pronoun | noun | name
     pronoun: dict | None = None    # from grammar.json when kind == pronoun
     adjectives: list[tuple[Token, dict]] = field(default_factory=list)
+    possessive: tuple[Token, dict] | None = None      # (token, grammar.json info)
+    numeral: tuple[Token, int, dict] | None = None    # (token, value, entry)
+    demonstrative: tuple[Token, dict] | None = None   # (token, grammar.json info)
+
+    def classes(self) -> set[str]:
+        """Noun classes the head noun can be in: '1/6' -> {'1', '6'}."""
+        raw = str(self.entry.get("noun_class") or "")
+        return {c for c in raw.split("/") if c.isdigit()}
 
 
 @dataclass
@@ -69,10 +102,24 @@ class Sentence:
     clauses: list[Clause]
     connectors: list[tuple[Token, dict | None]] = field(default_factory=list)
     question: bool = False
+    question_token: Token | None = None
     end: str = "."
-    leftover: list[Token] = field(default_factory=list)   # W301 words
+    end_token: Token | None = None
+    leftover: list[Token] = field(default_factory=list)   # kept for older callers (always empty)
     line: int = 1
     tokens: list[Token] = field(default_factory=list)     # all tokens of this sentence
+
+
+@dataclass
+class Parsed:
+    """One sentence of the text after parsing: its tree or its error."""
+    tokens: list[Token]
+    sentence: Sentence | None = None
+    error: MeduError | None = None
+
+    @property
+    def accepted(self) -> bool:
+        return self.error is None and self.sentence is not None
 
 
 # ---------------------------------------------------------------------------
@@ -100,6 +147,16 @@ def _pick_tag(token: Token, tags: set[str]) -> tuple[str, dict] | None:
     return None
 
 
+def _visible(text: str) -> int:
+    return sum(1 for ch in text if unicodedata.category(ch) != "Mn")
+
+
+def _describe(t: Token | None) -> str:
+    if t is None or (t.kind == PUNCT and t.text in END_PUNCT):
+        return "the end of the sentence"
+    return f"'{t.text}'"
+
+
 class _Parser:
     def __init__(self, tokens: list[Token], lang: Language) -> None:
         self.toks = [t for t in tokens if t.kind != EOF]
@@ -110,6 +167,9 @@ class _Parser:
         self.aux = {keyboard(w): v for w, v in g.get("aux_verbs", {}).items()}
         self.marker_tags = g.get("marker_tags", {})
         self.question_tag = g.get("question_tag", "qst")
+        self.possessives = g.get("possessives", {})
+        self.demonstratives = g.get("demonstratives", {})
+        self.numerals = {keyboard(w): v for w, v in g.get("numerals", {}).items()}
 
     # -- token stream -------------------------------------------------------
     def peek(self, k: int = 0) -> Token | None:
@@ -124,7 +184,7 @@ class _Parser:
         t = self.peek(k)
         return t is not None and t.kind == WORD
 
-    # -- classification -----------------------------------------------------
+    # -- categories ---------------------------------------------------------
     def pronoun_info(self, t: Token) -> dict | None:
         return self.pronouns_exact.get(t.text) or self.pronouns.get(keyboard(t.text))
 
@@ -171,43 +231,57 @@ class _Parser:
             k += 1
         return False
 
+    def possessive(self, t: Token) -> dict | None:
+        return self.possessives.get(t.text) if _pick(t, {"poss"}) else None
+
+    def demonstrative(self, t: Token) -> dict | None:
+        return self.demonstratives.get(t.text) if _pick(t, {"dem"}) else None
+
+    def numeral(self, t: Token) -> tuple[int, dict] | None:
+        if t.text.isdigit():
+            return int(t.text), t.value[0]
+        entry = _pick(t, {"num"})
+        value = self.numerals.get(keyboard(t.text))
+        if entry is not None and value is not None:
+            return value, entry
+        return None
+
     # -- grammar rules ------------------------------------------------------
     def sentence(self) -> Sentence:
+        """<sentence> ::= <clause> <more-clauses> <question> END"""
         first = self.i
-        s = self._sentence_body()
-        s.tokens = self.toks[first:self.i]     # kept to show the Medumba next to the English
-        return s
-
-    def _sentence_body(self) -> Sentence:
         start = self.peek()
         clauses, connectors = [self.clause()], []
-        while self.is_connector():
+        while self.is_connector():                     # <more-clauses>
             t = self.peek()
             self.i += 1
             connectors.append((t, _pick(t, {"cnj"}) if t.kind == WORD else None))
             clauses.append(self.clause())
         s = Sentence(clauses, connectors, line=start.line if start else 1)
-        if self.is_question_word():
+        if self.is_question_word():                    # <question>
             s.question = True
+            s.question_token = self.peek()
             self.i += 1
-        while not self.at_end_of_sentence():          # W301: no rule for these
-            s.leftover.append(self.peek())
-            self.i += 1
+        if not self.at_end_of_sentence():              # END expected
+            self.unexpected(self.peek(), clauses[-1])
         t = self.peek()
         if t is not None:                              # . ? !
             s.end = t.text
+            s.end_token = t
             s.question = s.question or t.text == "?"
             self.i += 1
+        s.tokens = self.toks[first:self.i]
         return s
 
     def clause(self) -> Clause:
+        """<clause> ::= <subject> <predicate> | <predicate>"""
         subject = None
         t = self.peek()
         if (t is not None and t.kind == WORD and self.marker() is None
                 and self.can_noun(t)
                 and (self.clause_follows(1) or self.marker(1) is not None)):
             subject = self.noun_phrase()
-        markers = []
+        markers = []                                   # <markers>
         while (role := self.marker()) is not None:
             markers.append((role, self.peek()))
             self.i += 1
@@ -219,9 +293,9 @@ class _Parser:
         c = Clause(subject, markers, t, verb)
         while self.is_word() and not self.is_question_word() and not self.is_connector():
             t = self.peek()
-            if self.can_noun(t) or _pick(t, {"adj"}):
+            if not c.adverbs and self.can_noun(t):     # <objects>
                 c.objects.append(self.noun_phrase())
-            elif _pick(t, {"adv"}):
+            elif _pick(t, {"adv"}):                    # <adverbs>
                 c.adverbs.append((t, _pick(t, {"adv"})))
                 self.i += 1
             else:
@@ -229,26 +303,29 @@ class _Parser:
         return c
 
     def noun_phrase(self) -> NounPhrase:
-        before = []
-        while self.is_word() and _pick(self.peek(), {"adj"}) and self.is_word(1) \
-                and self.can_noun(self.peek(1)):
-            t = self.peek()
-            before.append((t, _pick(t, {"adj"})))
-            self.i += 1
+        """<np> ::= PRON | <noun> <adjectives> <possessive> <numeral> <demonstrative>"""
         t = self.peek()
         info = self.pronoun_info(t)
         if info is not None:
-            np = NounPhrase(t, _pick(t, {"prn"}) or {"medumba": t.text}, "pronoun", info)
-        else:
-            entry = _pick(t, NOUNISH) or _pick(t, {"adj"})
-            kind = {"np": "name", "num": "number"}.get(entry.get("pos"), "noun")
-            np = NounPhrase(t, entry, kind)
+            self.i += 1
+            return NounPhrase(t, _pick(t, {"prn"}) or {"medumba": t.text}, "pronoun", info)
+        entry = _pick(t, NOUNISH)
+        kind = "name" if entry.get("pos") == "np" else "noun"
+        np = NounPhrase(t, entry, kind)
         self.i += 1
-        np.adjectives = before
-        while self.is_word() and _pick(self.peek(), {"adj"}) \
-                and not self.can_verb(self.peek()) and not self.is_question_word():
+        while (self.is_word() and _pick(self.peek(), {"adj"})          # <adjectives>
+               and not self.can_verb(self.peek()) and not self.is_question_word()):
             t = self.peek()
             np.adjectives.append((t, _pick(t, {"adj"})))
+            self.i += 1
+        if self.is_word() and (info := self.possessive(self.peek())):   # <possessive>
+            np.possessive = (self.peek(), info)
+            self.i += 1
+        if self.is_word() and (num := self.numeral(self.peek())):       # <numeral>
+            np.numeral = (self.peek(), num[0], num[1])
+            self.i += 1
+        if self.is_word() and (info := self.demonstrative(self.peek())):  # <demonstrative>
+            np.demonstrative = (self.peek(), info)
             self.i += 1
         return np
 
@@ -258,23 +335,81 @@ class _Parser:
         if markers:
             role, mt = markers[-1]
             where = t if t is not None and t.kind == WORD else mt
-            visible = sum(1 for ch in mt.text if unicodedata.category(ch) != "Mn")
-            raise MeduError("E201", f"expected a verb after '{mt.text}' ({role})",
-                            where.line, where.col if where is t else mt.col + visible,
+            raise MeduError("E201", f"expected a verb after '{mt.text}' ({role}), "
+                            f"found {_describe(t)}",
+                            where.line, where.col if where is t else mt.col + _visible(mt.text),
                             hint="put a verb after it, e.g. jʉ (eat), zi (sleep)")
         where = t if t is not None else (subject.token if subject else None)
         line, col = (where.line, where.col) if where else (1, 1)
-        raise MeduError("E202", "the sentence needs a verb", line, col,
+        expected = "a verb" if subject else "a verb or a subject (mə, a, bo, a noun)"
+        raise MeduError("E202", f"the sentence needs a verb: expected {expected}, "
+                        f"found {_describe(t)}", line, col,
                         hint="a sentence needs an action word, e.g. mə zi (I slept)")
+
+    def unexpected(self, t: Token, clause: Clause) -> None:
+        expected = AFTER_VERB[1:] if clause.adverbs else AFTER_VERB
+        what = "word"
+        if t.kind == PUNCT:
+            what = "sign"
+        elif self.can_verb(t):
+            what = "verb"
+            expected = (["a joining word (and) before the second verb"]
+                        + [e for e in expected if "noun" not in e and "joining" not in e])
+        raise MeduError("E203", f"unexpected {what} '{t.text}': expected "
+                        + ", ".join(expected[:-1]) + " or " + expected[-1],
+                        t.line, t.col,
+                        hint="check the word order: who + [kə̀ / fə̀ / àʼ / nɛ̌n] + verb "
+                             "+ [thing] + [ki]")
+
+
+# ---------------------------------------------------------------------------
+# Entry points
+# ---------------------------------------------------------------------------
+
+def split_sentences(tokens: list[Token]) -> list[list[Token]]:
+    """Cut the token stream after every END (. ? !) and at the end of a line
+    (a sentence never continues on the next line). These are also the
+    synchronising tokens of panic-mode recovery."""
+    out, current = [], []
+    for t in tokens:
+        if t.kind == EOF:
+            break
+        if current and t.line != current[-1].line:     # new line = new sentence
+            out.append(current)
+            current = []
+        if t.kind == PUNCT and not current:
+            continue                                   # stray sign between sentences
+        current.append(t)
+        if t.kind == PUNCT and t.text in END_PUNCT:
+            out.append(current)
+            current = []
+    if current:
+        out.append(current)
+    return out
+
+
+def parse_all(tokens: list[Token], lang: Language) -> list[Parsed]:
+    """Parse every sentence, even after an error (panic-mode recovery):
+    a sentence with an error is reported, then parsing restarts after its
+    END token. Lexer errors (ERROR tokens) reject their sentence too."""
+    results = []
+    for chunk in split_sentences(tokens):
+        bad = next((t for t in chunk if t.kind == ERROR), None)
+        if bad is not None:
+            results.append(Parsed(chunk, error=bad.value))
+            continue
+        try:
+            results.append(Parsed(chunk, sentence=_Parser(chunk, lang).sentence()))
+        except MeduError as err:
+            results.append(Parsed(chunk, error=err))
+    return results
 
 
 def parse(tokens: list[Token], lang: Language) -> list[Sentence]:
-    """Turn the word cutter's tokens into sentence trees."""
-    p = _Parser(tokens, lang)
+    """Turn the word cutter's tokens into sentence trees; stop at the first error."""
     sentences = []
-    while p.peek() is not None:
-        if p.peek().kind == PUNCT:          # stray punctuation between sentences
-            p.i += 1
-            continue
-        sentences.append(p.sentence())
+    for result in parse_all(tokens, lang):
+        if result.error is not None:
+            raise result.error
+        sentences.append(result.sentence)
     return sentences

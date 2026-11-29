@@ -2,6 +2,8 @@
   "_note": "Checked English meanings. They replace automatic ones and remove the * in translations. Each one is confirmed by a Medumba fieldwork sentence (apertium-byv dev/AnnaBelewSentences.tsv) or by a speaker. Add speaker corrections here.",
   "_format": "word: {pos, en, source}",
 
+  "nkɑb":     {"pos": "n", "en": "money", "source": "French 'argent' in the Apertium dictionary means money here (the automatic English picked 'silver'); Rydell to confirm"},
+  "ncʉʼ":     {"pos": "num", "en": "one", "source": "Apertium lexc number list: ncʉʼ = un (1); the automatic English picked 'a'"},
   "jʉ":       {"pos": "v", "en": "eat",   "source": "fieldwork: 'I eat the fat bird' (ʒɯ)"},
   "yən":      {"pos": "v", "en": "see",   "source": "fieldwork: 'I saw the dog' (jən)"},
   "nu":       {"pos": "v", "en": "drink", "source": "fieldwork: 'I drink cold water'"},

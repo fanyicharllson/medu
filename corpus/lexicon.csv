@@ -1,0 +1,107 @@
+word,category,noun_class,number,person,tense,english,french,topic,status
+càʼtə̌,verb,,,,,to greet,saluer,greetings,automatic meaning: Rydell to check
+mə càʼtə̌,interjection,,,,,greeting,salut,greetings,automatic meaning: Rydell to check
+nkə̂bnjʉ,noun,,,,,morning,matin,greetings,automatic meaning: Rydell to check
+mfə̌dnjʉ,noun,,,,,evening,soir,greetings,checked
+twəʼ,noun,5,sg/pl,,,night,nuit,greetings,automatic meaning: Rydell to check
+lɑ̀btə̌,verb,,,,,to thank,remercier,greetings,automatic meaning: Rydell to check
+ŋ̂,interjection,,,,,yes,oui,greetings,automatic meaning: Rydell to check
+nga,interjection,,,,,no,non,greetings,automatic meaning: Rydell to check
+mə,pronoun,,sg,1,,I,je,people,checked
+wʉ,pronoun,,sg,2,,you,,people,checked
+a,pronoun,,sg,3,,he,il/elle; il,people,checked
+bag,pronoun,,pl,1,,we,nous; on,people,checked
+bin,pronoun,,pl,2,,you,vous,people,checked
+bo,pronoun,,pl,3,,they,ils; eux,people,checked
+mɑ,noun,3,sg,,,mother,mère; mère de ...,family,checked
+tɑ,noun,3,sg,,,father,père,family,checked
+mɛn,noun,1/6,pl/sg,,,child,enfants; enfant,family,checked
+mɛ̀nnzwi,noun,1,sg,,,woman,femme,family,checked
+mɑndùm,noun,1,sg,,,man,homme,family,automatic meaning: Rydell to check
+ngòn,noun,1,sg,,,daughter,fille,family,automatic meaning: Rydell to check
+tǔnndɑ,noun,1/6,pl/sg,,,family,famille,family,automatic meaning: Rydell to check
+bə̀nntʉ̀n,noun,6,pl,,,people,gens; personnes,family,automatic meaning: Rydell to check
+swɛn,verb,,,,,sell,vendre,market,checked
+nkɑb,noun,1,sg,,,money,argent,market,checked
+be,verb,,,,,to pay,payer,market,automatic meaning: Rydell to check
+kàg,noun,5,sg/pl,,,basket,corbeille,market,automatic meaning: Rydell to check
+ntɑ,verb,,,,,to calculate,compter,market,automatic meaning: Rydell to check
+ncʉʼ,numeral,,,,,one,un,numbers,checked
+bɑhɑ,numeral,,,,,two,deux,numbers,automatic meaning: Rydell to check
+tad,numeral,,,,,three,trois,numbers,automatic meaning: Rydell to check
+kuɑ̀,numeral,,,,,four,quatre,numbers,automatic meaning: Rydell to check
+tɑn,numeral,,,,,five,cinq,numbers,automatic meaning: Rydell to check
+ntogə,numeral,,,,,six,six,numbers,automatic meaning: Rydell to check
+sɑ̀mmbɑhɑ,numeral,,,,,seven,sept,numbers,automatic meaning: Rydell to check
+fomə,numeral,,,,,eight,huit,numbers,automatic meaning: Rydell to check
+bwə̀ʼə,numeral,,,,,nine,neuf,numbers,automatic meaning: Rydell to check
+gham,numeral,,,,,ten,dix,numbers,automatic meaning: Rydell to check
+nkʉ,numeral,,,,,hundred,cent,numbers,automatic meaning: Rydell to check
+ncaʼ,numeral,,,,,thousand,mille,numbers,automatic meaning: Rydell to check
+caŋ,noun,5,sg/pl,,,food,alimentation; nurriture,food,automatic meaning: Rydell to check
+ntsə,noun,4,pl,,,water,eau; eaux,food,checked
+jʉ,verb,,,,,eat,manger; consommer,food,checked
+nu,verb,,,,,drink,boire; consommer,food,checked
+kə̀lɔ̀,noun,5,sg/pl,,,banana,banane,food,checked
+ngab,noun,1,sg,,,chicken,poule,food,automatic meaning: Rydell to check
+mbwə,noun,1/6,pl/sg,,,goat,chévre; chèvre,food,checked
+bwə,verb,,,,,to cook,cuire; accoucher,food,automatic meaning: Rydell to check
+mbogə,noun,1,sg,,,fire,feu,food,automatic meaning: Rydell to check
+yanbàʼ,noun,3,sg,,,vehicle,voiture,transport,automatic meaning: Rydell to check
+nzə̌,noun,,,,,track,route,transport,automatic meaning: Rydell to check
+nɛ̀nə,verb,,,,,go,aller; partir,transport,checked
+səʼ,verb,,,,,to come,venir,transport,automatic meaning: Rydell to check
+zìnə,verb,,,,,to march,marcher,transport,automatic meaning: Rydell to check
+laʼ,noun,5,sg/pl,,,village,village; société,transport,automatic meaning: Rydell to check
+bàʼ,noun,3,sg,,,house,maison,transport,automatic meaning: Rydell to check
+ndɑ,noun,1,sg,,,house,maison; salle,transport,automatic meaning: Rydell to check
+buʼŋwàʼnì,noun,,,,,book,livre; papier,school,automatic meaning: Rydell to check
+dìbɑ̀ngàŋwàʼnì,noun,,,,,student,étudiant(e),school,checked
+fə,noun,5,sg/pl,,,paper,papier; depuis,school,automatic meaning: Rydell to check
+lem,noun,5,sg/pl,,,language,langue,school,automatic meaning: Rydell to check
+jǔncobe,noun,1,sg,,,word,mot,school,automatic meaning: Rydell to check
+cobə,verb,,,,,to say,dire; exprimer,school,automatic meaning: Rydell to check
+yən,verb,,,,,see,voir,school,checked
+juʼu,verb,,,,,to listen,écouter; entendre,school,automatic meaning: Rydell to check
+mbʉ,noun,1,sg,,,dog,chien,animals,checked
+zi,verb,,,,,sleep,dormir,everyday,checked
+fɑ,verb,,,,,give,donner; offrir,everyday,checked
+ndʉb,adjective,,,,,big,grand; grande,describing,automatic meaning: Rydell to check
+nswə,adjective,,,,,new,nouveau; nouveaux,describing,automatic meaning: Rydell to check
+fogə,adjective,,,,,white,blanc,describing,automatic meaning: Rydell to check
+nkòg,adverb,,,,past,yesterday,hier,time,automatic meaning: Rydell to check
+sɛn,adverb,,,,,today,aujourd'hui,time,automatic meaning: Rydell to check
+ndɔ̌nni,adverb,,,,,at present,maintenant,time,automatic meaning: Rydell to check
+kə̀,particle,,,,negative,not,,grammar,automatic meaning: Rydell to check
+fə̀,particle,,,,past,(past marker),P¹,grammar,automatic meaning: Rydell to check
+àʼ,particle,,,,future,will (future marker),,grammar,automatic meaning: Rydell to check
+nɛ̌n,verb,,,,progressive (before a verb),progressive (before a verb),,grammar,automatic meaning: Rydell to check
+nùm,particle,,,,habitual,always (habit marker),,grammar,automatic meaning: Rydell to check
+ki,particle,,,,,(question word),,grammar,automatic meaning: Rydell to check
+mbɑ̀,conjunction,,,,,and,dès que; et,grammar,automatic meaning: Rydell to check
+yɑm,possessive,1,sg,1,,my,,grammar,from Apertium grammar tags: Rydell to check
+ɑm,possessive,3,sg,1,,my,,grammar,from Apertium grammar tags: Rydell to check
+sɑm,possessive,5,sg,1,,my,,grammar,from Apertium grammar tags: Rydell to check
+yubə,possessive,1,pl,3,,their,,grammar,from Apertium grammar tags: Rydell to check
+yə̂n,demonstrative,1,sg,,,this,,grammar,from Apertium grammar tags: Rydell to check
+sə̂n,demonstrative,5,sg/pl,,,this,,grammar,from Apertium grammar tags: Rydell to check
+mə̂n,demonstrative,4,pl,,,these,,grammar,from Apertium grammar tags: Rydell to check
+cə̂n,demonstrative,6,pl,,,these,,grammar,from Apertium grammar tags: Rydell to check
+,,,,,,hello,,greetings,TO FILL: Rydell
+,,,,,,goodbye,,greetings,TO FILL: Rydell
+,,,,,,brother,,family,TO FILL: Rydell
+,,,,,,sister,,family,TO FILL: Rydell
+,,,,,,friend,,family,TO FILL: Rydell
+,,,,,,market,,market,TO FILL: Rydell
+,,,,,,buy,,market,TO FILL: Rydell
+,,,,,,salt,,market,TO FILL: Rydell
+,,,,,,price,,market,TO FILL: Rydell
+,,,,,,meat,,food,TO FILL: Rydell
+,,,,,,fish,,food,TO FILL: Rydell
+,,,,,,maize / corn,,food,TO FILL: Rydell
+,,,,,,motorbike,,transport,TO FILL: Rydell
+,,,,,,school,,school,TO FILL: Rydell
+,,,,,,teacher,,school,TO FILL: Rydell
+,,,,,,read,,school,TO FILL: Rydell
+,,,,,,write,,school,TO FILL: Rydell
+,,,,,,pen,,school,TO FILL: Rydell

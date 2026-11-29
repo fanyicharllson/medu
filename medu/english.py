@@ -44,6 +44,33 @@ IRREGULAR = {
 }
 VOWELS = set("aeiou")
 
+IRREGULAR_PLURAL = {"child": "children", "woman": "women", "man": "men", "person": "people",
+                    "foot": "feet", "tooth": "teeth", "mouse": "mice", "wife": "wives",
+                    "knife": "knives", "life": "lives", "leaf": "leaves", "fish": "fish",
+                    "sheep": "sheep", "goose": "geese", "money": "money", "water": "water",
+                    "food": "food"}
+NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight",
+                "nine", "ten"]
+MINE = {"my": "mine", "his/her": "his/hers", "our": "ours", "your": "yours",
+        "their": "theirs"}
+
+
+def plural(noun: str) -> str:
+    """dog -> dogs, child -> children, baby -> babies (last word only)."""
+    head, _, last = noun.rpartition(" ")
+    prefix = head + " " if head else ""
+    if last in IRREGULAR_PLURAL:
+        return prefix + IRREGULAR_PLURAL[last]
+    if last.endswith(("s", "sh", "ch", "x", "z")):
+        return prefix + last + "es"
+    if last.endswith("y") and len(last) > 1 and last[-2] not in VOWELS:
+        return prefix + last[:-1] + "ies"
+    return prefix + last + "s"
+
+
+def number_word(n: int) -> str:
+    return NUMBER_WORDS[n] if 0 <= n < len(NUMBER_WORDS) else str(n)
+
 
 @dataclass
 class Result:
@@ -145,11 +172,27 @@ class _Writer:
         return word.en
 
     def thing(self, t: Thing, as_object: bool = False) -> str:
+        """the dog · my two dogs · these children · this dog of mine"""
         if t.kind == "pronoun":
             return t.obj_form if as_object else t.word.en
-        words = [self.w(d) for d in t.describers] + [self.w(t.word)]
-        phrase = " ".join(words)
-        return phrase if t.kind in ("name", "number") else "the " + phrase
+        word = t.word
+        if t.plural:
+            word = Word(plural(word.en), word.sure, word.source)
+        noun = self.w(word)
+        phrase = " ".join([self.w(d) for d in t.describers] + [noun])
+        if t.kind in ("name", "number"):
+            return phrase
+        count = [number_word(t.count)] if t.count is not None else []
+        if t.pointer and t.owner:
+            front = [t.pointer.en] + count
+            phrase += " of " + MINE.get(t.owner.en, t.owner.en)
+        elif t.pointer or t.owner:
+            front = [(t.pointer or t.owner).en] + count
+        elif count:
+            front = count
+        else:
+            front = ["the"]
+        return " ".join(front + [phrase])
 
     def verb_phrase(self, a: Action, question: bool) -> tuple[str, str]:
         """Returns (part before the subject, part after it).

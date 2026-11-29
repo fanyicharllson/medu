@@ -31,5 +31,54 @@
     "prog": "progressive",
     "hab": "habitual"
   },
-  "question_tag": "qst"
+  "question_tag": "qst",
+
+  "_noun_phrase": "Word order inside a noun phrase: noun [adjectives] [possessive] [number] [this/that]. Fieldwork: 'nʃu mɔ' = brother my, 'liʔ bo' = day two.",
+
+  "_noun_classes": "Singular classes 1 and 3, plural classes 4 and 6, class 5 both. In the lexicon '1/6' means singular in class 1, plural in class 6 (often the same written form).",
+  "noun_classes": {"1": "sg", "3": "sg", "4": "pl", "5": "sg/pl", "6": "pl"},
+
+  "_possessives": "From the Apertium lexc tags (prn pos clN). Each form agrees with the class of the noun. Classes of y-/c- forms follow the class prefixes (y- 1, s- 5, m- 4, c- 6). TO CONFIRM WITH RYDELL.",
+  "possessives": {
+    "yɑm":  {"en": "my",    "person": 1, "number": "sg", "class": "1"},
+    "yɑ̀m":  {"en": "my",    "person": 1, "number": "sg", "class": "1"},
+    "ɑ̀m":   {"en": "my",    "person": 1, "number": "sg", "class": "1"},
+    "ɑm":   {"en": "my",    "person": 1, "number": "sg", "class": "3"},
+    "sɑm":  {"en": "my",    "person": 1, "number": "sg", "class": "5"},
+    "sɑ̂m":  {"en": "my",    "person": 1, "number": "sg", "class": "5"},
+    "ɑb":   {"en": "his/her", "person": 3, "number": "sg", "class": "3"},
+    "sə":   {"en": "his/her", "person": 3, "number": "sg", "class": "5"},
+    "mi":   {"en": "his/her", "person": 3, "number": "sg", "class": "4"},
+    "magə": {"en": "our",   "person": 1, "number": "pl", "class": "4"},
+    "sagə": {"en": "our",   "person": 1, "number": "pl", "class": "5"},
+    "cagə": {"en": "our",   "person": 1, "number": "pl", "class": "6"},
+    "minə": {"en": "your",  "person": 2, "number": "pl", "class": "4"},
+    "yubə": {"en": "their", "person": 3, "number": "pl", "class": "1"},
+    "mubə": {"en": "their", "person": 3, "number": "pl", "class": "4"},
+    "cobə": {"en": "their", "person": 3, "number": "pl", "class": "6"}
+  },
+
+  "_demonstratives": "From the Apertium lexc DET-DEM list (det dem clN). TO CONFIRM WITH RYDELL.",
+  "demonstratives": {
+    "yə̂n":  {"en": "this",  "class": "1"},
+    "yənnî": {"en": "this", "class": "1"},
+    "yənnɑ": {"en": "that", "class": "1"},
+    "sə̂n":  {"en": "this",  "class": "5"},
+    "sənnî": {"en": "this", "class": "5"},
+    "mə̂n":  {"en": "these", "class": "4"},
+    "mənnî": {"en": "these", "class": "4"},
+    "mənnɑ": {"en": "those", "class": "4"},
+    "cə̂n":  {"en": "these", "class": "6"},
+    "cənnî": {"en": "these", "class": "6"},
+    "cənnɑ": {"en": "those", "class": "6"}
+  },
+
+  "_numerals": "Value of each number word (numbers 2 and up need a plural noun).",
+  "numerals": {
+    "ncʉʼ": 1, "bɑhɑ": 2, "tad": 3, "kuɑ̀": 4, "kuà": 4, "tɑn": 5, "ntogə": 6,
+    "sɑ̀mmbɑhɑ": 7, "fomə": 8, "bwə̀ʼə": 9, "bwəʼə": 9, "gham": 10
+  },
+
+  "_time_adverbs": "Adverbs that fix the time of the sentence (checked against past/future markers).",
+  "time_adverbs": {"nkòg": "past"}
 }

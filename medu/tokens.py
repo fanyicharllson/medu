@@ -30,9 +30,11 @@ PUNCT = "PUNCT"        # . ? ! ,
 
 # Both
 EOF = "EOF"            # end of the file
+ERROR = "ERROR"        # a piece the lexer rejected; value = the MeduError
+                       # (only in recovery mode: the parser skips that sentence)
 
 KINDS = {KEYWORD, NAME, STRING, NUMBER, OP, LPAREN, RPAREN, NEWLINE,
-         WORD, PUNCT, EOF}
+         WORD, PUNCT, EOF, ERROR}
 
 
 @dataclass

@@ -28,7 +28,7 @@ import sys
 import time
 from pathlib import Path
 
-from medu import languages, mode1, mode2, ui, updater, window
+from medu import analysis, languages, mode1, mode2, ui, updater, window
 from medu.cleaner import clean
 from medu.errors import MeduError
 
@@ -37,7 +37,11 @@ COMMANDS = [
     ("", "medu", "open the interactive prompt (medu>) and type Medumba sentences"),
     ("translate", "medu translate story.mdt", "translate a file of Medumba sentences into English"),
     ("run", "medu run program.med", "run a Medu program written with Medumba keywords"),
-    ("check", "medu check story.mdt", "only look for mistakes, translate nothing"),
+    ("check", "medu check story.mdt", "accept or reject every sentence, with every mistake"),
+    ("tokens", "medu tokens story.mdt", "token table: lexeme, class, category, attributes, line, col"),
+    ("tree", "medu tree \"mə kə̀ jʉ.\"", "annotated parse tree, word-by-word gloss and English"),
+    ("stats", "medu stats story.mdt", "token statistics: classes, categories, top words, tone marks"),
+    ("corpus", "medu corpus", "run the test corpus and compare with the expected labels"),
     ("commands", "medu commands", "this list"),
     ("help", "medu help", "help: commands, words to start with, keyboard shortcuts, contact"),
     ("version", "medu version", "show the version (also: medu -v, medu --version)"),
@@ -130,26 +134,171 @@ def cmd_check(args: list[str], quiet: bool) -> int:
         print(ui.paint("usage: medu check story.mdt", ui.OCHRE))
         return 1
     path = args[0]
-    source = _read(path)
-    if source is None:
+    if Path(path).suffix.lower() == ".med":
+        source = _read(path)
+        if source is None:
+            return 1
+        lang, _ = _load()
+        try:
+            mode1.check(source, lang)
+        except NotImplementedError:
+            print(ui.paint("Checking Medu programs (.med) arrives in Medu 2.0.", ui.OCHRE))
+            return 1
+        except MeduError as err:
+            print(ui.error(err, path, clean(source, code=True)))
+            return 1
+        print(ui.timing(f"No mistakes in {Path(path).name}"))
+        return 0
+    got = _source(args)
+    if got is None:
+        return 1
+    name, source = got
+    lang, _ = _load()
+    start = time.perf_counter()
+    reports = analysis.analyse(source, lang)
+    for r in reports:
+        _show_verdict(r, name, source)
+    bad = sum(1 for r in reports if not r.accepted)
+    print("\n" + ui.timing(f"{len(reports) - bad} accepted, {bad} rejected "
+                           f"({len(reports)} sentence{'s' * (len(reports) != 1)}, "
+                           f"{ui.ms(time.perf_counter() - start)})"))
+    return 1 if bad else 0
+
+
+# ---------------------------------------------------------------------------
+# Exam views: every sentence, token table, parse tree, statistics, corpus
+# ---------------------------------------------------------------------------
+
+def _source(args: list[str]) -> tuple[str, str] | None:
+    """A file name, or the sentence itself: medu tree "mə zi." """
+    target = " ".join(args)
+    p = Path(target)
+    if p.suffix.lower() == ".csv":                 # a corpus file: its medumba column
+        from medu import corpus
+        try:
+            return p.name, "\n".join(row.medumba for row in corpus.load(p))
+        except OSError:
+            print(ui.paint(f"error: cannot open '{target}'", ui.RED, ui.BOLD))
+            return None
+    if p.suffix.lower() in (".mdt", ".txt") or p.exists():
+        text = _read(target)
+        return None if text is None else (p.name, text)
+    return "<input>", target
+
+
+def _show_verdict(r, name: str, source: str) -> None:
+    mark = ui.paint("✔", ui.GREEN, ui.BOLD) if r.accepted else ui.paint("✘", ui.RED, ui.BOLD)
+    stage = "" if r.accepted else ui.paint(f"   {r.stage} error", ui.RED)
+    print(f"{mark} {ui.paint(f'{r.number:>2}', ui.DIM)}  {r.text}{stage}")
+    if r.accepted:
+        print(ui.note(f"    {r.english}"))
+    for err in r.errors:
+        print("\n".join("    " + line for line in ui.error(err, name, clean(source)).split("\n")))
+
+
+def cmd_tokens(args: list[str], quiet: bool) -> int:
+    got = _source(args) if args else None
+    if got is None:
+        print(ui.paint('usage: medu tokens story.mdt   or   medu tokens "mə kə̀ jʉ."', ui.OCHRE))
+        return 1
+    name, source = got
+    lang, _ = _load()
+    from medu.automata import format_table
+    from medu.lexer import tokenize_text
+    errors: list[MeduError] = []
+    rows = analysis.token_rows(tokenize_text(source, lang, errors=errors), lang)
+    print(ui.section(f"Token table · {name}"))
+    print(format_table(analysis.TOKEN_HEAD, rows))
+    for err in errors:
+        print("\n" + ui.error(err, name, clean(source)))
+    print("\n" + ui.timing(f"{len(rows)} tokens, {len(errors)} lexical error(s)"))
+    return 1 if errors else 0
+
+
+def cmd_tree(args: list[str], quiet: bool) -> int:
+    got = _source(args) if args else None
+    if got is None:
+        print(ui.paint('usage: medu tree "mə kə̀ jʉ."   or   medu tree story.mdt', ui.OCHRE))
+        return 1
+    name, source = got
+    lang, _ = _load()
+    show_trees(analysis.analyse(source, lang), name, source)
+    return 0
+
+
+def show_trees(reports, name: str = "<input>", source: str = "") -> None:
+    from medu import tree
+    for r in reports:
+        _show_verdict(r, name, source)
+        if r.tree is not None:
+            print(tree.render(r.tree))
+            print(f"{ui.label('Gloss')} {r.gloss}")
+            if r.english:
+                print(f"{ui.label('English')} {ui.result(r.english)}")
+                for n in r.notes:
+                    print(ui.note(n))
+        print()
+
+
+def cmd_stats(args: list[str], quiet: bool) -> int:
+    got = _source(args) if args else ("corpus", _corpus_text())
+    if got is None or not got[1]:
+        print(ui.paint("usage: medu stats story.mdt", ui.OCHRE))
+        return 1
+    name, source = got
+    lang, _ = _load()
+    s = analysis.stats(source, lang)
+    print(ui.section(f"Token statistics · {name}"))
+    print(f"{s.tokens} tokens, {s.words} words")
+    print("\n" + ui.paint("Token classes", ui.OCHRE, ui.BOLD))
+    for cls, n in s.by_class.most_common():
+        print(f"  {cls:<10} {n:>5}  {n / s.tokens:6.1%}")
+    print("\n" + ui.paint("Word categories", ui.OCHRE, ui.BOLD))
+    for cat, n in s.by_category.most_common():
+        print(f"  {cat:<12} {n:>5}  {n / max(s.words, 1):6.1%}")
+    print("\n" + ui.paint("Most frequent words", ui.OCHRE, ui.BOLD))
+    for word, n in s.top_words:
+        print(f"  {word}{' ' * max(1, 10 - ui.visible_len(word))}{n:>4}")
+    print("\n" + ui.paint("Tone marks", ui.OCHRE, ui.BOLD))
+    print(f"  {s.with_tone} of {s.words} words carry a tone mark ({s.tone_share:.1%})")
+    return 0
+
+
+CORPUS = languages.ROOT / "corpus" / "sentences.csv"      # bundled in the installer too
+
+
+def _corpus_text() -> str:
+    from medu import corpus
+    try:
+        return "\n".join(row.medumba for row in corpus.load(CORPUS))
+    except OSError:
+        return ""
+
+
+def cmd_corpus(args: list[str], quiet: bool) -> int:
+    from medu import corpus
+    path = Path(args[0]) if args else CORPUS
+    try:
+        rows = corpus.load(path)
+    except OSError:
+        print(ui.paint(f"error: cannot open '{path}'", ui.RED, ui.BOLD))
         return 1
     lang, _ = _load()
-    is_program = Path(path).suffix.lower() == ".med"
     start = time.perf_counter()
-    try:
-        if is_program:
-            mode1.check(source, lang)
-            what = "program"
-        else:
-            what = f"{len(mode2.translate(source, lang).lines)} sentence(s)"
-    except NotImplementedError:
-        print(ui.paint("Checking Medu programs (.med) arrives in Medu 2.0.", ui.OCHRE))
-        return 1
-    except MeduError as err:
-        print(ui.error(err, path, clean(source, code=is_program)))
-        return 1
-    print(ui.timing(f"No mistakes in {Path(path).name} ({what}, {ui.ms(time.perf_counter() - start)})"))
-    return 0
+    results = corpus.run(rows, lang)
+    print(ui.section(f"Corpus · {path.name}"))
+    for res in results:
+        ok = ui.paint("PASS", ui.GREEN, ui.BOLD) if res.passed else ui.paint("FAIL", ui.RED, ui.BOLD)
+        got = "accept" if res.report.accepted else f"reject ({res.report.stage}: {res.report.errors[0].code})"
+        print(f"{ok}  {res.row.id:>4}  {res.row.medumba}")
+        print(ui.note(f"        expected {res.row.expected}"
+                      + (f" ({res.row.error})" if res.row.error else "") + f", got {got}"))
+        if not res.passed and res.why:
+            print(ui.paint(f"        {res.why}", ui.RED))
+    passed = sum(1 for r in results if r.passed)
+    print("\n" + ui.timing(f"{passed}/{len(results)} sentences give the expected result "
+                           f"({ui.ms(time.perf_counter() - start)})"))
+    return 0 if passed == len(results) else 1
 
 
 def cmd_by_extension(path: str, quiet: bool) -> int:
@@ -194,6 +343,8 @@ def _activity(argv: list[str]) -> str:
         return (f"Mode 1 · running {name}" if name.lower().endswith(".med")
                 else f"Mode 2 · translating {name}")
     return {"help": "Help", "commands": "Commands", "version": "About",
+            "tokens": "Token table", "tree": "Parse tree", "stats": "Token statistics",
+            "corpus": "Corpus test",
             "upgrade": "Upgrading", "downgrade": "Changing version"}.get(command, "")
 
 
@@ -223,6 +374,14 @@ def _dispatch(argv: list[str]) -> int:
         return cmd_run(args, quiet)
     if command == "check":
         return cmd_check(args, quiet)
+    if command == "tokens":
+        return cmd_tokens(args, quiet)
+    if command == "tree":
+        return cmd_tree(args, quiet)
+    if command == "stats":
+        return cmd_stats(args, quiet)
+    if command == "corpus":
+        return cmd_corpus(args, quiet)
     if command == "upgrade":
         return updater.install(args[0] if args else None)
     if command == "downgrade":
