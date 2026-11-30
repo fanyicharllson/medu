@@ -86,3 +86,41 @@ def test_textbook_first_follow_and_tables():
     assert gr.ll1_table(g)[1] == []
     h = gr.grammar("E → E + T | T\nT → T * F | F\nF → ( E ) | id")
     assert len(gr.lr0(h)[0]) == 12 and gr.slr_table(h)[1] == []
+
+
+def test_medu_tree_is_the_tree_of_the_final_grammar():
+    """Same shape as the LL(1) tree of G2, ε left out, for every corpus sentence."""
+    table = gr.ll1_table(gr.G2)[0]
+
+    def expected(symbol, words):
+        if symbol not in gr.G2:
+            words.pop(0)
+            return (symbol, [])
+        kids = [expected(x, words) for x in table[symbol, words[0] if words else "END"][0]]
+        return (f"<{symbol}>", [k for k in kids if k[1] or not k[0].startswith("<")])
+
+    def shape(node):
+        return (node.label, [shape(c) for c in node.children])
+    checked = 0
+    for row in corpus.load(ROOT / "corpus" / "sentences.csv"):
+        r = analysis.analyse(row.medumba, LANG)[0]
+        if r.tree is not None:
+            words = [x.label for x in r.tree.leaves()]
+            assert shape(r.tree) == expected("sentence", words), row.id
+            checked += 1
+    assert checked >= 35
+
+
+def test_tree_without_a_full_stop():
+    r = analysis.analyse("mə zi", LANG)[0]
+    assert [x.label for x in r.tree.leaves()] == ["PRON", "VERB"]
+    assert r.tree.label == "<sentence>"
+
+
+def test_tree_keeps_attributes():
+    from medu import tree, ui
+    ui.setup(False)
+    text = tree.render(analysis.analyse("mɛn cə̂n kə̀ yən ndʉb mbʉ yɑm.", LANG)[0].tree)
+    for part in ("<subject>  [class=1/6 · number=pl]", "tense=past · negative",
+                 "<noun>  [class=1 · number=sg]", "<objects>"):
+        assert part in text, (part, text)

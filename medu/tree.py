@@ -1,29 +1,32 @@
 """
-Parse trees: the annotated tree of an accepted sentence, as text.
+Parse trees: the annotated tree of a sentence, as text.
 
 Owner: Charllson
 Takes: a Sentence from parser_text (+ semantic errors from checker_text)
-Gives: a Node tree that follows the BNF of parser_text exactly, with the
-       attributes of the attribute grammar on each node, and its drawing:
+Gives: a Node tree that follows the final grammar of the report (G2 in
+       medu/grammars.py), with the attributes of the attribute grammar:
 
-    <sentence>  [statement]
-    └── <clause>
-        ├── <subject>
-        │   └── <np>  [person=1 · number=sg]
-        │       └── PRON  mə  "I"
-        └── <predicate>  [tense=past · negative]
-            ├── <markers>
-            │   └── MARKER  kə̀  "not"  [negative]
-            └── VERB  jʉ  "eat"
+    <sentence>  [type=statement]
+    ├── <clause>
+    │   ├── <subject>  [person=1 · number=sg]
+    │   │   └── PRON  mə  "I"
+    │   └── <predicate>  [tense=past · negative]
+    │       ├── <markers>
+    │       │   └── MARKER  kə̀  "not"
+    │       └── VERB  jʉ  "eat"
+    └── END  .
 
-Empty rules (ε) are left out, so the tree stays readable.
+Empty rules (ε) are left out, so the tree stays readable. The attributes of a
+noun phrase (class, number, person) are shown on its <noun> or PRON, and on
+<subject> when it is the subject.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import lru_cache
 
-from medu import ui
+from medu import grammars, ui
 from medu.checker_text import np_number, tense
 from medu.errors import MeduError
 from medu.meaning import word_of
@@ -108,9 +111,10 @@ def _clause(c: Clause, default_tense: str) -> Node:
     return node
 
 
-def build(s: Sentence, default_tense: str = "past",
+def _phrases(s: Sentence, default_tense: str = "past",
           errors: list[MeduError] | None = None) -> Node:
-    """Sentence -> Node tree. errors (semantic) are pinned on the leaf they point at."""
+    """The sentence grouped in phrases, with attributes. errors (semantic) are
+    pinned on the leaf they point at."""
     root = Node("<sentence>", attrs={"type": "question" if s.question else "statement"})
     root.children.append(_clause(s.clauses[0], default_tense))
     if len(s.clauses) > 1:
@@ -130,6 +134,65 @@ def build(s: Sentence, default_tense: str = "past",
             if leaf.token.line == err.line and leaf.token.col == err.col:
                 leaf.error = err
                 break
+    return root
+
+
+@lru_cache(maxsize=None)
+def _table() -> dict:
+    return grammars.ll1_table(grammars.G2)[0]
+
+
+def build(s: Sentence, default_tense: str = "past",
+          errors: list[MeduError] | None = None) -> Node:
+    """Sentence -> parse tree of the final grammar, through its LL(1) table."""
+    phrases = _phrases(s, default_tense, errors)
+    leaves = phrases.leaves()
+    if not grammars.ll1_parse(grammars.G2, [x.label for x in leaves]
+                              + ([] if s.end_token is not None else ["END"]))[0]:
+        return phrases                           # never hide a sentence the parser accepted
+
+    heads: dict[int, dict] = {}                  # head leaf -> attributes of its noun phrase
+    predicates: list[dict] = []
+
+    def collect(n: Node) -> None:
+        if n.label == "<np>":
+            head = next(x for x in n.leaves() if x.label in ("PRON", "NOUN", "NAME"))
+            heads[id(head)] = n.attrs
+        if n.label == "<predicate>":
+            predicates.append(n.attrs)
+        for c in n.children:
+            collect(c)
+    collect(phrases)
+
+    i = 0
+
+    def grow(symbol: str) -> Node | None:
+        nonlocal i
+        if symbol not in grammars.G2:
+            if i >= len(leaves):                 # END left out by the writer
+                return None
+            leaf = leaves[i]
+            i += 1
+            if leaf.label == "PRON":
+                leaf.attrs = {**leaf.attrs, **heads.get(id(leaf), {})}
+            return leaf
+        look = leaves[i].label if i < len(leaves) else "END"
+        node = Node(f"<{symbol}>")
+        if symbol == "predicate":
+            node.attrs = predicates.pop(0)
+        for part in _table()[symbol, look][0]:
+            child = grow(part)
+            if child is not None and (child.token is not None or child.children):
+                node.children.append(child)
+        head = next((x for x in node.children if id(x) in heads), None)
+        if symbol == "noun" and head is not None:
+            node.attrs = heads[id(head)]
+        if symbol == "subject":
+            node.attrs = next((heads[id(x)] for x in node.leaves() if id(x) in heads), {})
+        return node
+
+    root = grow(grammars.start(grammars.G2))
+    root.attrs = phrases.attrs
     return root
 
 
