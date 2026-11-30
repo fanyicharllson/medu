@@ -114,6 +114,8 @@ def test_recovery_mode_keeps_going_after_lexical_errors():
 
 @pytest.mark.parametrize("text, english", [
     ("mə yən mbʉ yɑm.", "I saw my dog."),
+    ("mə yən ndʉb mbʉ.", "I saw the big* dog."),
+    ("ndʉb mbʉ zi.", "The big* dog slept."),
     ("mɛn cə̂n nɛ̌n zi.", "These children are sleeping."),
     ("mə yən mɛn bɑhɑ cə̂n.", "I saw these two children."),
     ("mɑ ɑm bwə caŋ.", "My mother cooked* the food*."),
@@ -160,7 +162,7 @@ def test_annotated_tree_and_gloss():
 def test_rejected_tree_marks_the_wrong_word():
     ui.setup(False)
     r = analysis.analyse("mə yən mɛn sə̂n.", LANG)[0]
-    assert "✘ E321" in tree.render(r.tree)
+    assert "× E321" in tree.render(r.tree)
 
 
 def test_token_table_columns():

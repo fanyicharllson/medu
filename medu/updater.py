@@ -10,7 +10,8 @@ Medu works offline first. Nothing here ever blocks or breaks Medu:
       the user types them
 
 Where versions come from: the GitHub Releases of fanyicharllson/medu.
-Each release carries Medu-Setup-<version>.exe (preferred) and/or medu.exe.
+Each release carries Medu-Setup-<version>.exe (preferred) and/or
+Medu-<version>-portable.exe (called medu.exe in 1.0.0).
 """
 
 from __future__ import annotations
@@ -64,7 +65,7 @@ def _from_api(data: dict) -> Release:
         name = asset.get("name", "").lower()
         if name.startswith("medu-setup") and name.endswith(".exe"):
             setup = asset["browser_download_url"]
-        elif name == "medu.exe":
+        elif name == "medu.exe" or (name.startswith("medu-") and name.endswith("-portable.exe")):
             exe = asset["browser_download_url"]
     return Release(data.get("tag_name", "").lstrip("v"), data.get("body") or "",
                    setup, exe, data.get("html_url", ""))

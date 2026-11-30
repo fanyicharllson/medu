@@ -28,7 +28,7 @@ import sys
 import time
 from pathlib import Path
 
-from medu import analysis, languages, mode1, mode2, ui, updater, window
+from medu import analysis, languages, mode1, mode2, textwidth, ui, updater, window
 from medu.cleaner import clean
 from medu.errors import MeduError
 
@@ -51,6 +51,7 @@ COMMANDS = [
 ]
 OPTIONS = [
     ("-q, --quiet", "hide the banner, e.g. medu -q translate story.mdt"),
+    ("--banner", "start the prompt with the big Medu logo"),
     ("--no-color", "plain text, no colours"),
 ]
 ALIASES = {"-v": "version", "--version": "version", "-h": "help", "--help": "help",
@@ -187,7 +188,7 @@ def _source(args: list[str]) -> tuple[str, str] | None:
 
 
 def _show_verdict(r, name: str, source: str) -> None:
-    mark = ui.paint("✔", ui.GREEN, ui.BOLD) if r.accepted else ui.paint("✘", ui.RED, ui.BOLD)
+    mark = ui.paint("√", ui.GREEN, ui.BOLD) if r.accepted else ui.paint("×", ui.RED, ui.BOLD)
     stage = "" if r.accepted else ui.paint(f"   {r.stage} error", ui.RED)
     print(f"{mark} {ui.paint(f'{r.number:>2}', ui.DIM)}  {r.text}{stage}")
     if r.accepted:
@@ -351,12 +352,14 @@ def _activity(argv: list[str]) -> str:
 def _dispatch(argv: list[str]) -> int:
     quiet = any(a in ("-q", "--quiet") for a in argv)
     color = False if "--no-color" in argv else None
-    argv = [a for a in argv if a not in ("-q", "--quiet", "--no-color")]
+    big = "--banner" in argv
+    argv = [a for a in argv if a not in ("-q", "--quiet", "--no-color", "--banner")]
     ui.setup(color)
     window.brand(_activity(argv))          # only in Medu's own window
+    textwidth.measure()                    # do tone marks take a cell here?
     if not argv:
         lang, load = _load()
-        return mode2.interactive(lang, load, quiet)
+        return mode2.interactive(lang, load, quiet, big)
     command, args = ALIASES.get(argv[0].lower(), argv[0].lower()), argv[1:]
     if command == "commands":
         print(commands_text())

@@ -5,8 +5,10 @@ Owner: Charllson
 Takes: list[Token] from lexer.tokenize_text + the Language (grammar.json)
 Gives: list[Sentence] (the tree of each sentence)
 
-The grammar (BNF over word categories). The grammar is LL(1): its table has no
-conflict. The code looks further ahead in places (clause_follows, marker), only
+The grammar (BNF over word categories). Its LL(1) table has a conflict on ADJ:
+after a noun, an adjective can belong to it (ntsə fi = cold water) or start the
+next noun phrase (adjective first, the usual order: fat dog). The parser gives it
+to the noun that FOLLOWS when there is one. The code also looks further ahead in places (clause_follows, marker), only
 to decide the category of a word that has several.
 
     <text>          ::= <sentence> <text> | ε
@@ -18,7 +20,7 @@ to decide the category of a word that has several.
     <markers>       ::= MARKER <markers> | ε
     <objects>       ::= <np> <objects> | ε
     <adverbs>       ::= ADV <adverbs> | ε
-    <np>            ::= PRON | <noun> <adjectives> <possessive> <numeral> <demonstrative>
+    <np>            ::= PRON | <adjectives> <noun> <adjectives> <possessive> <numeral> <demonstrative>
     <noun>          ::= NOUN | NAME
     <adjectives>    ::= ADJ <adjectives> | ε
     <possessive>    ::= POSS | ε
@@ -246,6 +248,20 @@ class _Parser:
             return value, entry
         return None
 
+    def adjective_before_noun(self) -> bool:
+        """One or more adjectives here, then their noun."""
+        k = 0
+        while (self.is_word(k) and _pick(self.peek(k), {"adj"})
+               and self.marker(k) is None and self.pronoun_info(self.peek(k)) is None):
+            k += 1
+            t = self.peek(k)
+            if (self.is_word(k) and _pick(t, {"n", "np"}) and self.pronoun_info(t) is None
+                    and self.possessive(t) is None and self.numeral(t) is None
+                    and self.demonstrative(t) is None and not self.is_question_word(k)
+                    and not self.is_connector(k)):
+                return True
+        return False
+
     # -- grammar rules ------------------------------------------------------
     def sentence(self) -> Sentence:
         """<sentence> ::= <clause> <more-clauses> <question> END"""
@@ -278,7 +294,7 @@ class _Parser:
         subject = None
         t = self.peek()
         if (t is not None and t.kind == WORD and self.marker() is None
-                and self.can_noun(t)
+                and (self.can_noun(t) or self.adjective_before_noun())
                 and (self.clause_follows(1) or self.marker(1) is not None)):
             subject = self.noun_phrase()
         markers = []                                   # <markers>
@@ -293,7 +309,7 @@ class _Parser:
         c = Clause(subject, markers, t, verb)
         while self.is_word() and not self.is_question_word() and not self.is_connector():
             t = self.peek()
-            if not c.adverbs and self.can_noun(t):     # <objects>
+            if not c.adverbs and (self.can_noun(t) or self.adjective_before_noun()):     # <objects>
                 c.objects.append(self.noun_phrase())
             elif _pick(t, {"adv"}):                    # <adverbs>
                 c.adverbs.append((t, _pick(t, {"adv"})))
@@ -309,12 +325,19 @@ class _Parser:
         if info is not None:
             self.i += 1
             return NounPhrase(t, _pick(t, {"prn"}) or {"medumba": t.text}, "pronoun", info)
+        before = []                                    # <adjectives>, usual place
+        while self.adjective_before_noun():
+            t = self.peek()
+            before.append((t, _pick(t, {"adj"})))
+            self.i += 1
+        t = self.peek()
         entry = _pick(t, NOUNISH)
         kind = "name" if entry.get("pos") == "np" else "noun"
-        np = NounPhrase(t, entry, kind)
+        np = NounPhrase(t, entry, kind, adjectives=before)
         self.i += 1
         while (self.is_word() and _pick(self.peek(), {"adj"})          # <adjectives>
-               and not self.can_verb(self.peek()) and not self.is_question_word()):
+               and not self.can_verb(self.peek()) and not self.is_question_word()
+               and not self.adjective_before_noun()):
             t = self.peek()
             np.adjectives.append((t, _pick(t, {"adj"})))
             self.i += 1

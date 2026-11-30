@@ -22,6 +22,7 @@ from __future__ import annotations
 import os
 import sys
 
+from medu import textwidth
 from medu import __authors__, __company__, __version__
 from medu.errors import MeduError
 
@@ -108,20 +109,16 @@ def paint(text: str, *codes: str) -> str:
 # ---------------------------------------------------------------------------
 
 def banner(language: str = "medumba", hint: bool = True) -> str:
-    """Big Medu banner, shown at the start of every run (hide it with -q).
-    hint=True adds the line for the interactive prompt."""
+    """Two lines above files and help (hide it with -q)."""
     name = LANGUAGE_NAMES.get(language, language.title())
-    logo = "\n".join(paint(line, INDIGO, BOLD) for line in LOGO.strip("\n").split("\n"))
-    tag = (paint(" :: Medu :: ", OCHRE, BOLD)
-           + paint(f"  v{__version__}", BOLD)
-           + paint(f"   {name} → English", DIM))
-    credit = paint(f" {__company__} · {__authors__}", DIM)
-    text = f"{logo}\n{tag}\n{credit}\n"
-    name = user_name()
-    if name and hint:
-        text += paint(f"\n  Welcome, {name}!", GREEN, BOLD) + "\n"
+    text = (paint("Medu", INDIGO, BOLD) + paint(f" v{__version__}", OCHRE, BOLD)
+            + paint(f"  {name} → English", DIM) + "\n"
+            + paint(f"{__company__} · {__authors__}", DIM) + "\n")
+    user = user_name()
+    if user and hint:
+        text += paint(f"Welcome, {user}!", GREEN, BOLD) + "\n"
     if hint:
-        text += paint("  Type a sentence. Commands: help, cls, version, exit", DIM) + "\n"
+        text += paint("Type a sentence. Commands: help, cls, version, exit", DIM) + "\n"
     return text
 
 
@@ -133,67 +130,73 @@ FRAME = "38;5;60"
 
 
 def visible_len(text: str) -> int:
-    """Width on screen: no colour codes, tone marks take no space."""
-    import re
-    import unicodedata
-    plain = re.sub(r"\033\[[0-9;]*m", "", text)
-    return sum(1 for ch in plain if unicodedata.category(ch) != "Mn")
+    """Width on screen: no colour codes; tone marks as measured (textwidth.py)."""
+    return textwidth.width(text)
 
 
-def welcome(language: str = "medumba", words: int = 0, load_seconds: float = 0.0) -> str:
-    """The premium start screen of the interactive prompt: a framed card with
-    the logo, version, authors, examples to try and the main commands."""
-    width = 66
+def columns() -> int:
+    import shutil
+    return shutil.get_terminal_size((80, 25)).columns
+
+
+CARD = 66           # widest card, without its two borders
+NARROWEST = 50      # below this: no borders, plain lines
+
+
+def first_launch() -> bool:
+    """True once per user: the big logo is shown the first time only."""
+    seen = config_path().with_name("seen.txt")
+    try:
+        if seen.exists():
+            return False
+        seen.parent.mkdir(parents=True, exist_ok=True)
+        seen.write_text(__version__, encoding="utf-8")
+        return True
+    except OSError:
+        return False
+
+
+def welcome(language: str = "medumba", words: int = 0, load_seconds: float = 0.0,
+            big: bool = False, cols: int | None = None) -> str:
+    """Start screen of the prompt: a small card that fits the window.
+    big=True adds the logo (first launch, or medu --banner)."""
+    cols = columns() if cols is None else cols
+    width = min(CARD, cols - 3)              # 2 borders + 1 so the line never wraps
+    framed = width >= NARROWEST
     name = LANGUAGE_NAMES.get(language, language.title())
-
-    def row(content: str = "", align: str = "left") -> str:
-        gap = width - visible_len(content)
-        if align == "center":
-            left = gap // 2
-            content = " " * left + content + " " * (gap - left)
-        else:
-            content = content + " " * max(gap, 0)
-        return paint("│", FRAME) + content + paint("│", FRAME)
-
-    def rule(label: str = "") -> str:
-        if not label:
-            return paint("├" + "─" * width + "┤", FRAME)
-        text = f" {label} "
-        return (paint("├──", FRAME) + paint(text, OCHRE, BOLD)
-                + paint("─" * (width - 2 - len(text)) + "┤", FRAME))
-
-    lines = [paint("╭" + "─" * width + "╮", FRAME), row()]
-    for shade, art in zip(LOGO_SHADES, LOGO.strip("\n").split("\n")):
-        lines.append(row(paint(art, shade, BOLD), "center"))
-    lines += [row(),
-              row(paint("Medu ", BOLD) + paint(f"v{__version__}", OCHRE, BOLD)
-                  + paint("  ·  ", DIM) + f"{name} → English", "center"),
-              row(paint("the first compiler for the Medumba language", DIM), "center"),
-              row(),
-              row(paint(" MODE 2 ", "48;5;99", "38;5;231", BOLD) + paint(" SENTENCES ", "48;5;60", "38;5;231")
-                  + "  " + paint(" OFFLINE ", "48;5;65", "38;5;231", BOLD), "center"),
-              row()]
     user = user_name()
+
+    rows = []
+    if big and framed:
+        for shade, art in zip(LOGO_SHADES, LOGO.strip("\n").split("\n")):
+            rows.append("   " + paint(art, shade, BOLD))
+    first = " " + paint(f"{name} → English", BOLD) + paint(" · ", DIM) + paint("offline", GREEN)
     if user:
-        lines += [row(paint(f"Welcome back, {user}!", GREEN, BOLD), "center"), row()]
-    lines.append(rule("Try"))
-    for medumba, english in (("mə nɛ̌n zi", "I am sleeping."),
-                             ("mə kə̀ jʉ", "I did not eat."),
-                             ("a yən mbʉ ki", "Did he/she see the dog?")):
-        lines.append(row("   " + paint(medumba.ljust(14 + len(medumba) - visible_len(medumba)),
-                                       OCHRE, BOLD)
-                         + paint("→  ", DIM) + paint(english, GREEN)))
-    lines.append(rule("Commands"))
-    cmds = [("help", "guide"), ("cls", "clear"), ("version", "about"), ("exit", "quit")]
-    lines.append(row("   " + "   ".join(paint(c, INDIGO, BOLD) + paint(f" {d}", DIM)
-                                         for c, d in cmds)))
-    lines.append(rule("Made by"))
-    lines.append(row("   " + paint(__company__, OCHRE, BOLD) + paint("  ·  ", DIM) + __authors__))
-    lines.append(row("   " + paint(REPO.replace("https://", ""), DIM)))
-    lines.append(paint("╰" + "─" * width + "╯", FRAME))
-    status = (paint("  ● ", GREEN) + paint("offline ready", DIM)
-              + paint("   ● ", INDIGO) + paint(f"{words:,} words", DIM)
-              + paint("   ● ", OCHRE) + paint(f"started in {ms(load_seconds)}", DIM))
+        hello = paint(f"Welcome{'' if big else ' back'}, {user}!", GREEN, BOLD)
+        joined = first + paint(" · ", DIM) + hello
+        if visible_len(joined) <= width:
+            first = joined
+        else:                                # a long name: its own line, cut if needed
+            rows.append(" " + paint(f"Welcome, {user}!"[:max(10, width - 2)], GREEN, BOLD))
+    rows.append(first)
+    rows.append(" " + paint("Try  ", OCHRE, BOLD) + paint("mə nɛ̌n zi", OCHRE)
+                + paint("  →  ", DIM) + paint("I am sleeping.", GREEN))
+    rows.append(" " + "  ".join(paint(c, INDIGO, BOLD) + paint(f" {d}", DIM) for c, d in
+                                (("help", "guide"), ("tree", "parse"), ("cls", "clear"),
+                                 ("exit", "quit"))))
+    rows.append(" " + paint(f"{__company__} · {__authors__}", DIM))
+
+    title = f" Medu v{__version__} "
+    if framed:
+        lines = [paint("╭─", FRAME) + paint(title, OCHRE, BOLD)
+                 + paint("─" * (width - 1 - len(title)) + "╮", FRAME)]
+        lines += [paint("│", FRAME) + textwidth.pad(row, width) + paint("│", FRAME)
+                  for row in rows]
+        lines.append(paint("╰" + "─" * width + "╯", FRAME))
+    else:
+        lines = [paint(title.strip(), OCHRE, BOLD)] + rows
+    status = (paint(" ● ", INDIGO) + paint(f"{words:,} words", DIM)
+              + paint("  ● ", OCHRE) + paint(f"started in {ms(load_seconds)}", DIM))
     return "\n".join(lines) + "\n" + status + "\n"
 
 

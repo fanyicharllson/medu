@@ -432,13 +432,8 @@ def _name(s, names: bool) -> str:
     return f"q{s}" if names else str(s)
 
 
-def _width(text: str) -> int:
-    """Width on screen: tone marks (combining characters) take no space."""
-    import unicodedata
-    return sum(1 for ch in str(text) if unicodedata.category(ch) != "Mn")
-
-
 def format_table(head: list[str], rows: list[list[str]]) -> str:
+    from medu.textwidth import width as _width
     widths = [max(_width(r[i]) for r in [head] + rows) for i in range(len(head))]
 
     def line(r):
