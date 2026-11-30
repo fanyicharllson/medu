@@ -5,10 +5,12 @@ Owner: Charllson
 Takes: list[Token] from lexer.tokenize_text + the Language (grammar.json)
 Gives: list[Sentence] (the tree of each sentence)
 
-The grammar (BNF over word categories). Its LL(1) table has a conflict on ADJ:
-after a noun, an adjective can belong to it (ntsə fi = cold water) or start the
-next noun phrase (adjective first, the usual order: fat dog). The parser gives it
-to the noun that FOLLOWS when there is one. The code also looks further ahead in places (clause_follows, marker), only
+The grammar (BNF over word categories). As written here it has an LL(1)
+conflict on ADJ (NOUN ADJ NOUN is ambiguous): the parser gives the adjective to
+the noun that FOLLOWS when there is one. medu/grammars.py holds the same language
+without the conflict (G2), and tests/test_theory.py checks that this parser
+accepts exactly G2 for short sentences. The code also looks further ahead in places
+(clause_follows, marker), only
 to decide the category of a word that has several.
 
     <text>          ::= <sentence> <text> | ε
