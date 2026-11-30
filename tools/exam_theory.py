@@ -298,7 +298,8 @@ def grammar_page() -> str:
     for part in (terms[:half], terms[half:]):
         out.append(md([""] + part, [[f"**{n}**"] + [
             " ".join(table[n, t][0]) or "ε" if (n, t) in table else "" for t in part] for n in g]))
-    out += ["## 4.6 Leftmost derivations, parse trees and an LL(1) trace", ""]
+    out += ["## 4.6 Leftmost derivations, parse trees and an LL(1) trace", "",
+            "`medu tree` draws these same trees, without the ε branches and with attributes.", ""]
     for k, text in enumerate(SENTENCES):
         r = analysis.analyse(text, lang)[0]
         assert r.accepted, text

@@ -60,7 +60,7 @@ G1 is still **ambiguous**. `PRON VERB NOUN ADJ NOUN END` has 2 parse trees, beca
 - (NOUN ADJ) (NOUN): the adjective describes the first noun
 - (NOUN) (ADJ NOUN): the adjective describes the second noun
 
-In the LL(1) table of G1 this is a conflict in M[adjectives, ADJ] = {'adjectives → ADJ adjectives', 'adjectives → ε'}.
+In the LL(1) table of G1 this is a conflict in M[adjectives, ADJ] = {'adjectives → ε', 'adjectives → ADJ adjectives'}.
 
 In our fieldwork sentences adjectives usually come before the noun, so we choose the second reading: **an adjective belongs to the noun that follows, if there is one**. G2 writes that choice into the rules: after an object noun, `after` and `after-adj` read the adjectives first and only then see whether a noun follows.
 
@@ -157,6 +157,8 @@ An empty cell is a syntax error. No cell has two rules, so G2 is LL(1).
 | **demonstrative** | ε | ε | ε |  |  | DEM |
 
 ## 4.6 Leftmost derivations, parse trees and an LL(1) trace
+
+`medu tree` draws these same trees, without the ε branches and with attributes.
 
 ### `mə kə̀ nu ntsə.` (I did not drink the water.)
 

@@ -42,7 +42,7 @@ a = Analysis(
            (str(ROOT / "corpus"), "corpus")],
     hiddenimports=["medu.mode2", "medu.cli", "medu.mode1", "medu.updater", "medu.window",
                    "medu.analysis", "medu.corpus", "medu.tree", "medu.automata",
-                   "medu.lexspec", "medu.textwidth"],
+                   "medu.lexspec", "medu.textwidth", "medu.grammars"],
     excludes=["tkinter", "unittest", "pytest", "PIL"],
 )
 pyz = PYZ(a.pure)

@@ -31,7 +31,7 @@ Try it: `.\dist\medu.exe samples\sentences.mdt`, or run `dist\Medu-Setup-0.1.0.e
 2. Publish:
 
 ```powershell
-gh release create v1.0.1 dist\Medu-Setup-1.0.1.exe dist\Medu-1.0.1-portable.exe --title "Medu 1.0.1" --notes "Medu: a compiler for Medumba."
+gh release create v1.0.2 dist\Medu-Setup-1.0.2.exe dist\Medu-1.0.2-portable.exe --title "Medu 1.0.2" --notes "Medu: a compiler for Medumba."
 ```
 
 Students then download **Medu-Setup-1.0.0.exe** from the repo's Releases page.
