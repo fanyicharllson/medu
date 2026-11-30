@@ -9,7 +9,7 @@ Gives: Nothing (check) or a list of errors (errors_in). A sentence can be
 Syntax-directed definition (the attribute grammar). ↑ = synthesized
 (computed from the children), ↓ = inherited (given by the parent).
 
-    <np> ::= <noun> <adjectives> <possessive> <numeral> <demonstrative>
+    <np> ::= <adjectives> <noun> <adjectives> <possessive> <numeral> <demonstrative>
         <noun>.classes↑         = noun classes of the noun in the lexicon ('1/6' -> {1, 6})
         <possessive>.class↑     = class of the possessive (yɑm -> 1)
         <demonstrative>.class↑  = class of the demonstrative (cə̂n -> 6)

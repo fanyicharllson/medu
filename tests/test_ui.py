@@ -9,7 +9,6 @@ ESC = "\033["
 def test_banner_shows_name_version_and_language():
     ui.setup(color=False)
     text = ui.banner("medumba")
-    assert "|_|  |_|_____|____/ \\___/" in text
     assert f"v{__version__}" in text
     assert "Mə̀dʉ̂mbɑ̀ → English" in text
     assert ESC not in text
@@ -86,3 +85,45 @@ def test_upgrade_from_source_says_git_pull(capsys):
     from medu import updater
     assert updater.install() == 1
     assert "git pull" in capsys.readouterr().out
+
+
+def test_card_lines_up_with_and_without_mark_cells(tmp_path, monkeypatch):
+    from medu import textwidth
+    ui.setup(color=False)
+    monkeypatch.setenv("MEDU_CONFIG_DIR", str(tmp_path))
+    for user in ("", "Joy", "A very long name that does not fit here"):
+        (tmp_path / "config.json").write_text('{"name": "%s"}' % user, encoding="utf-8")
+        for cells in (0, 1):                  # modern terminal / classic console
+            textwidth.set_mark_cells(cells)
+            for cols in (54, 60, 80, 200):
+                for big in (False, True):
+                    card = ui.welcome("medumba", 10, 0.1, big, cols).split("\n")
+                    framed = [x for x in card if x and x[0] in "╭│╰"]
+                    assert len({textwidth.width(x) for x in framed}) == 1
+                    assert textwidth.width(framed[0]) < cols
+    textwidth.set_mark_cells(0)
+    assert "│" not in ui.welcome(cols=40)     # too narrow: no borders
+
+
+def test_compact_card_is_short_and_logo_shows_once(tmp_path, monkeypatch):
+    ui.setup(color=False)
+    monkeypatch.setenv("MEDU_CONFIG_DIR", str(tmp_path))
+    assert len(ui.welcome(cols=80).strip().split("\n")) <= 7
+    assert ui.first_launch() and not ui.first_launch()
+
+
+def test_caret_is_under_the_word_when_marks_take_a_cell():
+    from medu import textwidth
+    line = "mə kə̀ zii"
+    assert textwidth.caret_offset(line, 7) == 6
+    textwidth.set_mark_cells(1)
+    assert textwidth.caret_offset(line, 7) == 7
+    textwidth.set_mark_cells(0)
+
+
+def test_portable_exe_is_found_under_both_names():
+    from medu import updater
+    for name in ("medu.exe", "Medu-1.0.1-portable.exe"):
+        r = updater._from_api({"tag_name": "v1.0.1", "assets": [
+            {"name": name, "browser_download_url": "https://x/p.exe"}]})
+        assert r.exe_url and not r.setup_url

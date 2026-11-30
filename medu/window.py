@@ -32,7 +32,10 @@ THEME = {
     8: 0x00786058,   # dim text: #586078
     15: 0x00FFFFFF,  # bright text
 }
-FONTS = ("Cascadia Mono", "Consolas")   # both have ɛ ʉ ŋ ɑ ʼ and tone marks
+# Tried in this order; a font is used only if it has every letter of NEEDED.
+# (Cascadia Mono can lack ʉ: it was shown as a box in Medu 1.0.0.)
+FONTS = ("Consolas", "Cascadia Mono", "Courier New")
+NEEDED = "əɛʉɑɔŋʼ\u0300\u0301\u0302\u030c\u0304│●·→"
 
 
 def _kernel32():
@@ -96,16 +99,56 @@ def _set_colours(k, handle) -> None:
     k.SetConsoleScreenBufferInfoEx(handle, ctypes.byref(info))
 
 
+def font_has(face: str, text: str = NEEDED) -> bool:
+    """Is this font installed, with every letter of text?"""
+    if os.name != "nt":
+        return False
+    try:
+        from ctypes import wintypes
+        gdi, user = ctypes.WinDLL("gdi32"), ctypes.WinDLL("user32")
+        user.GetDC.restype = wintypes.HANDLE
+        user.GetDC.argtypes = [wintypes.HWND]
+        user.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HANDLE]
+        gdi.CreateFontW.restype = gdi.SelectObject.restype = wintypes.HANDLE
+        gdi.CreateFontW.argtypes = [ctypes.c_int] * 5 + [wintypes.DWORD] * 8 + [ctypes.c_wchar_p]
+        gdi.SelectObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        gdi.DeleteObject.argtypes = [wintypes.HANDLE]
+        gdi.GetTextFaceW.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_wchar_p]
+        gdi.GetGlyphIndicesW.argtypes = [wintypes.HANDLE, ctypes.c_wchar_p, ctypes.c_int,
+                                         ctypes.c_void_p, wintypes.DWORD]
+        dc = user.GetDC(None)
+        font = gdi.CreateFontW(18, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 0, 0, face)
+        before = gdi.SelectObject(dc, font)
+        try:
+            real = ctypes.create_unicode_buffer(64)
+            gdi.GetTextFaceW(dc, 64, real)          # Windows swaps a missing font silently
+            glyphs = (ctypes.c_ushort * len(text))()
+            gdi.GetGlyphIndicesW(dc, text, len(text), glyphs, 1)
+            return real.value.lower() == face.lower() and 0xFFFF not in glyphs
+        finally:
+            gdi.SelectObject(dc, before)
+            gdi.DeleteObject(font)
+            user.ReleaseDC(None, dc)
+    except (AttributeError, OSError, ctypes.ArgumentError):
+        return False
+
+
 def _set_font(k, handle) -> None:
-    for face in FONTS:
+    """Switch to the first suitable font; keep the user's font if there is none."""
+    for face in filter(font_has, FONTS):
         font = _FONT_INFO_EX()
         font.cbSize = ctypes.sizeof(_FONT_INFO_EX)
         font.dwFontSize = _COORD(0, 18)
         font.FontFamily = 54          # FF_MODERN | TMPF_TRUETYPE | fixed pitch
         font.FontWeight = 400
         font.FaceName = face
-        if k.SetCurrentConsoleFontEx(handle, False, ctypes.byref(font)):
-            return
+        if not k.SetCurrentConsoleFontEx(handle, False, ctypes.byref(font)):
+            continue
+        now = _FONT_INFO_EX()
+        now.cbSize = ctypes.sizeof(_FONT_INFO_EX)
+        if (k.GetCurrentConsoleFontEx(handle, False, ctypes.byref(now))
+                and now.FaceName.lower() == face.lower()):
+            return                    # checked: Windows can say yes and ignore us
 
 
 def title_for(activity: str = "") -> str:

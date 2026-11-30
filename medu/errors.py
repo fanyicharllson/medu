@@ -17,6 +17,8 @@ Error codes:
 
 from __future__ import annotations
 
+from medu.textwidth import caret_offset
+
 
 class MeduError(Exception):
     def __init__(self, code: str, message: str, line: int = 0, col: int = 0,
@@ -57,7 +59,7 @@ class MeduError(Exception):
                 bar = paint(" |", "38;5;69")
                 out += [f"{pad}{bar}",
                         paint(num, "38;5;69") + f"{bar} {lines[self.line - 1]}",
-                        f"{pad}{bar} {' ' * max(self.col - 1, 0)}" + paint("^", kind_color)]
+                        f"{pad}{bar} {' ' * caret_offset(lines[self.line - 1], self.col)}" + paint("^", kind_color)]
         if self.hint:
             out.append(paint("  = help: ", "1;38;5;71") + self.hint)
         return "\n".join(out)

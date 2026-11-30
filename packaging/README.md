@@ -31,7 +31,7 @@ Try it: `.\dist\medu.exe samples\sentences.mdt`, or run `dist\Medu-Setup-0.1.0.e
 2. Publish:
 
 ```powershell
-gh release create v1.0.0 dist\Medu-Setup-1.0.0.exe dist\medu.exe --title "Medu 1.0.0" --notes "Medu: a compiler for Medumba."
+gh release create v1.0.1 dist\Medu-Setup-1.0.1.exe dist\Medu-1.0.1-portable.exe --title "Medu 1.0.1" --notes "Medu: a compiler for Medumba."
 ```
 
 Students then download **Medu-Setup-1.0.0.exe** from the repo's Releases page.
@@ -46,13 +46,13 @@ Students then download **Medu-Setup-1.0.0.exe** from the repo's Releases page.
 
 Users never need to come back to GitHub by hand:
 
-- `medu upgrade`: downloads the newest release's `Medu-Setup-<version>.exe` (or `medu.exe`) and installs it
+- `medu upgrade`: downloads the newest release's `Medu-Setup-<version>.exe` (or the portable exe) and installs it
 - `medu upgrade 1.2.0` / `medu downgrade 1.0.0`: install a specific version
 - Inside `medu>`, Medu checks GitHub quietly at most once a day and shows
   *"Medu 1.1.0 is available. Run: medu upgrade"*. With no internet it says nothing.
   Set `MEDU_NO_UPDATE_CHECK=1` to switch the check off.
 
-So every release must attach `Medu-Setup-<version>.exe` (preferred) or `medu.exe`, and its tag must be `v<version>`.
+So every release must attach `Medu-Setup-<version>.exe` (preferred) or `Medu-<version>-portable.exe`, and its tag must be `v<version>`.
 
 ## Version numbers
 

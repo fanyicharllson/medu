@@ -132,11 +132,12 @@ def translate_file(path: str, lang: Language, load_ms: float = 0.0,
 PROMPT_COMMANDS = {"exit", "quit", "help", "cls", "clear", "version"}
 
 
-def interactive(lang: Language, load_ms: float = 0.0, quiet: bool = False) -> int:
+def interactive(lang: Language, load_ms: float = 0.0, quiet: bool = False,
+                big: bool = False) -> int:
     if quiet:
         print(ui.timing(f"Started in {ui.ms(load_ms)} · {len(lang.entries):,} words loaded") + "\n")
     else:
-        print(ui.welcome(lang.name, len(lang.entries), load_ms))
+        print(ui.welcome(lang.name, len(lang.entries), load_ms, big or ui.first_launch()))
     notice = updater.UpdateNotice()          # quiet, background, offline-safe
     while True:
         if (msg := notice.message()):

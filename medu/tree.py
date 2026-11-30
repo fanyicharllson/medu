@@ -62,9 +62,12 @@ def _np(np: NounPhrase) -> Node:
                  **{"class": classes})
     node = Node("<np>", children=[Node("<noun>", children=[head])])
     node.attrs = {"class": classes, "number": np_number(np)}
-    if np.adjectives:
-        node.children.append(Node("<adjectives>", children=[
-            _leaf("ADJ", tok, e) for tok, e in np.adjectives]))
+    for first in (True, False):              # before the noun, then after it
+        adjs = [(tok, e) for tok, e in np.adjectives
+                if ((tok.line, tok.col) < (np.token.line, np.token.col)) == first]
+        if adjs:
+            part = Node("<adjectives>", children=[_leaf("ADJ", tok, e) for tok, e in adjs])
+            node.children.insert(0 if first else len(node.children), part)
     if np.possessive:
         tok, info = np.possessive
         node.children.append(Node("<possessive>", children=[
@@ -147,7 +150,7 @@ def _line(node: Node) -> str:
                 + (ui.paint(f'  "{node.gloss}"', ui.GREEN) if node.gloss else "")
                 + ui.paint(_attrs(node.attrs), ui.DIM))
     if node.error is not None:
-        text += ui.paint(f"   ✘ {node.error.code}", ui.RED, ui.BOLD)
+        text += ui.paint(f"   × {node.error.code}", ui.RED, ui.BOLD)
     return text
 
 

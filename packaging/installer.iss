@@ -80,6 +80,7 @@ Filename: "{app}\medu.exe"; Description: "Open Medu now"; Flags: postinstall now
 [Code]
 var
   NamePage: TInputQueryWizardPage;
+  KeepName: Boolean;
 
 { "About you" page, after the licence. Nothing leaves the computer: the name is
   saved in %APPDATA%\Medu\config.json and Medu uses it to say "Welcome, <name>". }
@@ -90,6 +91,7 @@ begin
     'Medu works offline. Your name stays on this computer and is never sent anywhere. You can leave it empty.');
   NamePage.Add('Your name (optional):', False);
   NamePage.Values[0] := GetUserNameString;
+  KeepName := FileExists(ExpandConstant('{userappdata}\Medu\config.json'));
 end;
 
 function JsonEscape(S: string): string;
@@ -103,6 +105,7 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var Dir: string; Lines: TArrayOfString;
 begin
   if CurStep <> ssPostInstall then Exit;
+  if WizardSilent and KeepName then Exit;   { medu upgrade keeps the saved name }
   Dir := ExpandConstant('{userappdata}\Medu');
   ForceDirectories(Dir);
   SetArrayLength(Lines, 1);

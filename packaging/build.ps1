@@ -26,6 +26,8 @@ python -m PyInstaller packaging\medu.spec --noconfirm --clean --distpath dist --
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed." }
 Remove-Item Env:MEDU_ENTRY -ErrorAction SilentlyContinue
 
+Copy-Item dist\medu.exe "dist\Medu-$version-portable.exe" -Force
+
 Write-Host "3/3  Building the installer (Inno Setup)"
 $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
           "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
