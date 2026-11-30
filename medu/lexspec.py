@@ -3,7 +3,7 @@ Lexical specification of Medumba: the alphabet Σ and the regular expressions
 of every token class. The lexer runs on the minimal DFAs built from them.
 
 Owner: Charllson
-Used by: lexer.py, tools/automata_report.py, the report (Part 2).
+Used by: lexer.py, the report (Part 2).
 
 Alphabet Σ (General Alphabet of Cameroon Languages, as used for Medumba)
     V  vowels        a e i o u ə ɛ ʉ ɑ ɔ ɨ   (and capitals)

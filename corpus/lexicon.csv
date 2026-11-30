@@ -7,12 +7,12 @@ twəʼ,noun,5,sg/pl,,,night,nuit,greetings,automatic meaning: Rydell to check
 lɑ̀btə̌,verb,,,,,to thank,remercier,greetings,automatic meaning: Rydell to check
 ŋ̂,interjection,,,,,yes,oui,greetings,automatic meaning: Rydell to check
 nga,interjection,,,,,no,non,greetings,automatic meaning: Rydell to check
-mə,pronoun,,sg,1,,I,je,people,checked
-wʉ,pronoun,,sg,2,,you,,people,checked
-a,pronoun,,sg,3,,he,il/elle; il,people,checked
-bag,pronoun,,pl,1,,we,nous; on,people,checked
-bin,pronoun,,pl,2,,you,vous,people,checked
-bo,pronoun,,pl,3,,they,ils; eux,people,checked
+mə,pronoun,,sg,1,,I,je,people,from grammar.json: Rydell to check
+wʉ,pronoun,,sg,2,,you,,people,from grammar.json: Rydell to check
+a,pronoun,,sg,3,,he/she,il/elle; il,people,from grammar.json: Rydell to check
+bag,pronoun,,pl,1,,we,nous; on,people,from grammar.json: Rydell to check
+bin,pronoun,,pl,2,,you,vous,people,from grammar.json: Rydell to check
+bo,pronoun,,pl,3,,they,ils; eux,people,from grammar.json: Rydell to check
 mɑ,noun,3,sg,,,mother,mère; mère de ...,family,checked
 tɑ,noun,3,sg,,,father,père,family,checked
 mɛn,noun,1/6,pl/sg,,,child,enfants; enfant,family,checked
@@ -22,11 +22,11 @@ ngòn,noun,1,sg,,,daughter,fille,family,automatic meaning: Rydell to check
 tǔnndɑ,noun,1/6,pl/sg,,,family,famille,family,automatic meaning: Rydell to check
 bə̀nntʉ̀n,noun,6,pl,,,people,gens; personnes,family,automatic meaning: Rydell to check
 swɛn,verb,,,,,sell,vendre,market,checked
-nkɑb,noun,1,sg,,,money,argent,market,checked
+nkɑb,noun,1,sg,,,money,argent,market,proposed meaning: Rydell to check
 be,verb,,,,,to pay,payer,market,automatic meaning: Rydell to check
 kàg,noun,5,sg/pl,,,basket,corbeille,market,automatic meaning: Rydell to check
 ntɑ,verb,,,,,to calculate,compter,market,automatic meaning: Rydell to check
-ncʉʼ,numeral,,,,,one,un,numbers,checked
+ncʉʼ,numeral,,,,,one,un,numbers,proposed meaning: Rydell to check
 bɑhɑ,numeral,,,,,two,deux,numbers,automatic meaning: Rydell to check
 tad,numeral,,,,,three,trois,numbers,automatic meaning: Rydell to check
 kuɑ̀,numeral,,,,,four,quatre,numbers,automatic meaning: Rydell to check

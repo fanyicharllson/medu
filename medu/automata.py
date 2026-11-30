@@ -3,7 +3,7 @@ Automata: regular expression -> NFA -> DFA -> minimal DFA.
 
 Owner: Charllson
 Used by: lexspec.py (the token classes of Medumba), lexer.py (scanning),
-         tools/automata_report.py (diagrams and tables for the report).
+         the report tools (diagrams and tables, to be written).
 
 The three classic steps of a lexer generator, written by hand:
 

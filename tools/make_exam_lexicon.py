@@ -77,6 +77,9 @@ TO_FILL = [
     ("teacher", "school"), ("read", "school"), ("write", "school"), ("pen", "school"),
 ]
 
+# Better English than the automatic one; not confirmed by a speaker yet
+PROPOSED = {"nkɑb": "money", "ncʉʼ": "one"}
+
 HEAD = ["word", "category", "noun_class", "number", "person", "tense", "english",
         "french", "topic", "status"]
 
@@ -94,7 +97,6 @@ def row_for(lang, word: str, pos: str, topic: str) -> list[str]:
     pron = g.get("pronouns", {}).get(word)
     if pron and pos == "prn":
         person, number = str(pron["person"]), pron["number"]
-        e = dict(e, gloss_en=[pron["en"]])
     poss = g.get("possessives", {}).get(word)
     if poss and pos == "poss":
         person, number = str(poss["person"]), poss["number"]
@@ -104,7 +106,7 @@ def row_for(lang, word: str, pos: str, topic: str) -> list[str]:
         tense = "progressive (before a verb)"
     if word in g.get("time_adverbs", {}):
         tense = g["time_adverbs"][word]
-    english = word_of(e, word).en
+    english = PROPOSED.get(word) or (pron["en"] if pron and pos == "prn" else word_of(e, word).en)
     if english.startswith("["):
         english = ""
     english = {"(-ing)": "-ing"}.get(english, english)
@@ -117,6 +119,10 @@ def row_for(lang, word: str, pos: str, topic: str) -> list[str]:
         english = "(question word)"
     status = ("checked" if e.get("gloss_en") or e.get("sources") == ["grammar.json"]
               else "automatic meaning: Rydell to check")
+    if word in PROPOSED:
+        status = "proposed meaning: Rydell to check"
+    if pron and pos == "prn":
+        status = "from grammar.json: Rydell to check"
     if "grammar.json" in e.get("sources", []):
         status = "from Apertium grammar tags: Rydell to check"
     return [word, CATEGORY_NAMES.get(pos, pos), cls, number, person, tense, english,

@@ -33,7 +33,7 @@
   },
   "question_tag": "qst",
 
-  "_noun_phrase": "Word order inside a noun phrase: noun [adjectives] [possessive] [number] [this/that]. Fieldwork: 'nʃu mɔ' = brother my, 'liʔ bo' = day two.",
+  "_noun_phrase": "Word order inside a noun phrase: noun [adjectives] [possessive] [number] [this/that]. Fieldwork shows noun + possessive ('nʃu mɔ' = brother my) and noun + number ('liʔ bo' = day two). The order when several are combined, and the place of adjectives and this/that, are ASSUMED. TO CONFIRM WITH RYDELL.",
 
   "_noun_classes": "Singular classes 1 and 3, plural classes 4 and 6, class 5 both. In the lexicon '1/6' means singular in class 1, plural in class 6 (often the same written form).",
   "noun_classes": {"1": "sg", "3": "sg", "4": "pl", "5": "sg/pl", "6": "pl"},

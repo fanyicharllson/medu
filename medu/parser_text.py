@@ -5,9 +5,9 @@ Owner: Charllson
 Takes: list[Token] from lexer.tokenize_text + the Language (grammar.json)
 Gives: list[Sentence] (the tree of each sentence)
 
-The grammar (BNF over word categories). It is LL(1): every choice is made by
-looking at ONE next category (see tools/grammar_tables.py for FIRST, FOLLOW
-and the LL(1) table, and docs for the report).
+The grammar (BNF over word categories). The grammar is LL(1): its table has no
+conflict. The code looks further ahead in places (clause_follows, marker), only
+to decide the category of a word that has several.
 
     <text>          ::= <sentence> <text> | ε
     <sentence>      ::= <clause> <more-clauses> <question> END
