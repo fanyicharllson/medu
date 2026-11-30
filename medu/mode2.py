@@ -34,7 +34,7 @@ def translate(text: str, lang: Language) -> english.Result:
     """Run stations ① to ⑥. Raises MeduError on any error."""
     tokens = tokenize_text(text, lang)                     # ① ②
     sentences = parser_text.parse(tokens, lang)            # ③
-    checker_text.check(sentences)                          # ④
+    checker_text.check(sentences, lang)                    # ④
     meanings = meaning.build(sentences, lang)              # ⑤
     result = english.write(meanings)                       # ⑥
     chosen = _chosen_spellings(sentences)
@@ -161,6 +161,20 @@ def interactive(lang: Language, load_ms: float = 0.0, quiet: bool = False) -> in
             print(ui.version_text() + "\n")
             continue
         if not command:
+            continue
+        word, _, rest = line.strip().partition(" ")
+        if word.lower() in ("tree", "tokens", "check") and rest.strip():
+            from medu import analysis, cli
+            if word.lower() == "tokens":
+                cli.cmd_tokens([rest], quiet=True)
+            else:
+                reports = analysis.analyse(rest, lang)
+                if word.lower() == "tree":
+                    cli.show_trees(reports, "<prompt>", rest)
+                else:
+                    for r in reports:
+                        cli._show_verdict(r, "<prompt>", rest)
+            print()
             continue
         start = time.perf_counter()
         try:

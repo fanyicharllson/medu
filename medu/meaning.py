@@ -36,6 +36,9 @@ class Thing:
     plural: bool = False
     obj_form: str = ""      # pronouns: "me", "him/her" ...
     describers: list[Word] = field(default_factory=list)   # adjectives
+    owner: Word | None = None       # possessive: "my", "their" ...
+    pointer: Word | None = None     # demonstrative: "this", "those" ...
+    count: int | None = None        # numeral: 2
 
 
 @dataclass
@@ -82,6 +85,16 @@ def _thing(np: NounPhrase) -> Thing:
         w = Word(np.token.text, True, np.token.text)
     t = Thing(w, np.kind)
     t.describers = [word_of(e, tok.text) for tok, e in np.adjectives]
+    if np.possessive:
+        tok, info = np.possessive
+        t.owner = Word(info["en"], True, tok.text)
+    if np.demonstrative:
+        tok, info = np.demonstrative
+        t.pointer = Word(info["en"], True, tok.text)
+    if np.numeral:
+        t.count = np.numeral[1]
+    from medu.checker_text import np_number          # <np>.number (attribute grammar)
+    t.plural = np_number(np) == "pl"
     return t
 
 

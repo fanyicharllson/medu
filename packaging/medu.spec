@@ -38,8 +38,11 @@ VSVersionInfo(
 a = Analysis(
     [str(ROOT / entry)],
     pathex=[str(ROOT)],
-    datas=[(str(ROOT / "data" / "languages"), "data/languages")],
-    hiddenimports=["medu.mode2", "medu.cli", "medu.mode1", "medu.updater", "medu.window"],
+    datas=[(str(ROOT / "data" / "languages"), "data/languages"),
+           (str(ROOT / "corpus"), "corpus")],
+    hiddenimports=["medu.mode2", "medu.cli", "medu.mode1", "medu.updater", "medu.window",
+                   "medu.analysis", "medu.corpus", "medu.tree", "medu.automata",
+                   "medu.lexspec"],
     excludes=["tkinter", "unittest", "pytest", "PIL"],
 )
 pyz = PYZ(a.pure)

@@ -229,6 +229,9 @@ def help_text(prompt_mode: bool = False) -> str:
     if prompt_mode:
         lines += [h("Inside medu>"),
                   f"  {c('<a sentence>')}   translate it, e.g.  mə kə̀ jʉ",
+                  f"  {c('tree')} <sentence>  annotated parse tree + word-by-word gloss",
+                  f"  {c('tokens')} <sentence> token table (class, category, attributes)",
+                  f"  {c('check')} <sentence>  accept or reject, with every mistake",
                   f"  {c('help')}           this help",
                   f"  {c('cls')} / {c('clear')}    clear the screen",
                   f"  {c('version')}        Medu version",

@@ -72,7 +72,22 @@ def load(name: str) -> Language:
                     if not k.startswith("_")}
     grammar = _read_json(folder / "grammar.json")
     _apply_corrections(entries, _read_json(folder / "corrections.json"))
+    entries += _grammar_words(grammar)
     return Language(name=name, entries=entries, keywords=keywords, grammar=grammar)
+
+
+def _grammar_words(grammar: dict) -> list[dict]:
+    """Possessives and demonstratives from grammar.json become dictionary
+    entries too (pos 'poss' / 'dem'), so the lexer knows them."""
+    out = []
+    for pos, table in (("poss", grammar.get("possessives", {})),
+                       ("dem", grammar.get("demonstratives", {}))):
+        for word, info in table.items():
+            out.append({"medumba": word, "plain": word, "pos": pos,
+                        "noun_class": info.get("class"), "gloss_fr": [],
+                        "gloss_en": [info["en"]], "gloss_en_auto": [],
+                        "tags": [], "sources": ["grammar.json"]})
+    return out
 
 
 def _apply_corrections(entries: list[dict], corrections: dict) -> None:

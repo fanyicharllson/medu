@@ -32,10 +32,11 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
+from medu import lexspec
 from medu.cleaner import clean, keyboard, plain
 from medu.errors import MeduError
 from medu.languages import Language
-from medu.tokens import (EOF, KEYWORD, LPAREN, NAME, NEWLINE, NUMBER, OP, PUNCT,
+from medu.tokens import (EOF, ERROR, KEYWORD, LPAREN, NAME, NEWLINE, NUMBER, OP, PUNCT,
                          RPAREN, STRING, WORD, Token)
 
 GLOTTAL = "ʼ"  # ʼ counts as a letter
@@ -135,30 +136,41 @@ def _suggest(idx: _Index, word: str) -> str | None:
 # ---------------------------------------------------------------------------
 
 def _split_words(line: str):
-    """Yield (kind, text, index) for words and punctuation in one line."""
+    """Yield (kind, text, index) for each piece of one line, using the
+    scanner DFA of lexspec.py (maximal munch: the longest piece wins).
+
+    kind: "word" (letters, maybe joined by -), "number", "punct", "other"
+    (a character outside the alphabet Σ). Spaces are skipped."""
+    dfa = lexspec.scanner_dfa()
+    symbols = [lexspec.scan_class(ch) for ch in line]
     i = 0
     while i < len(line):
-        ch = line[i]
-        if ch.isspace():
+        length, token_class = dfa.longest_match(symbols, i)
+        if length == 0:
+            yield "other", line[i], i
             i += 1
-        elif _is_letter(ch) or ch.isdigit():
-            start = i
-            while i < len(line) and (_is_letter(line[i]) or line[i].isdigit()
-                                     or line[i] == "-"):
-                i += 1
-            yield "word", line[start:i], start
-        elif ch in SENTENCE_PUNCT:
-            yield "punct", ch, i
-            i += 1
-        else:
-            yield "other", ch, i
-            i += 1
+            continue
+        if token_class != "SPACE":
+            yield token_class.lower(), line[i:i + length], i
+        i += length
 
 
-def tokenize_text(text: str, lang: Language) -> list[Token]:
-    """Mode 2: cut sentences into WORD / PUNCT tokens."""
+def tokenize_text(text: str, lang: Language,
+                  errors: list[MeduError] | None = None) -> list[Token]:
+    """Mode 2: cut sentences into WORD / PUNCT tokens.
+
+    errors=None   stop at the first lexical error (raise MeduError)
+    errors=[...]  recovery mode: add each error to the list, put an ERROR
+                  token in its place and keep going (used by `medu check`)"""
     idx = _index(lang)
     tokens: list[Token] = []
+
+    def fail(err: MeduError, piece: str) -> None:
+        if errors is None:
+            raise err
+        errors.append(err)
+        tokens.append(Token(ERROR, piece, err, err.line, err.col))
+
     for line_no, line in enumerate(clean(text).split("\n"), start=1):
         pieces = list(_split_words(line))
         i = 0
@@ -170,9 +182,12 @@ def tokenize_text(text: str, lang: Language) -> list[Token]:
                 i += 1
                 continue
             if kind == "other":
-                raise MeduError("E102", f"unexpected character '{piece}'",
-                                line_no, col)
-            if piece.isdigit():
+                fail(MeduError("E102", f"unexpected character '{piece}'", line_no, col,
+                               hint="Medumba uses letters, tone marks, digits and . ? ! , ; :"),
+                     piece)
+                i += 1
+                continue
+            if kind == "number":
                 tokens.append(Token(WORD, piece, [{"medumba": piece, "pos": "num",
                                                    "gloss_en": [piece]}], line_no, col))
                 i += 1
@@ -196,9 +211,17 @@ def tokenize_text(text: str, lang: Language) -> list[Token]:
                 tokens.append(Token(WORD, piece, [{"medumba": piece, "pos": "np",
                                                    "gloss_en": [piece]}], line_no, col))
                 i += 1
+            elif not lexspec.valid_shape(piece):
+                fail(MeduError("E105", f"'{piece}' is not a possible Medumba word "
+                               "(it breaks the syllable rules)", line_no, col,
+                               hint=_suggest(idx, piece) or
+                               "a Medumba syllable is (C)(C)V(N), e.g. mbʉ, ntsə, nɛ̌n"),
+                     piece)
+                i += 1
             else:
-                raise MeduError("E101", f"unknown word '{piece}'", line_no, col,
-                                hint=_suggest(idx, piece) or NO_SUGGESTION)
+                fail(MeduError("E101", f"unknown word '{piece}'", line_no, col,
+                               hint=_suggest(idx, piece) or NO_SUGGESTION), piece)
+                i += 1
     tokens.append(Token(EOF, "", None, len(text.split("\n")), 1))
     return tokens
 
